@@ -28,8 +28,8 @@ echo "── 3/4 · build data (run pipeline, waits for completion) ────
 echo "   (downloads public data, builds vector + raster + suitability tables)"
 databricks bundle run neso_geo_build -p "$PROFILE" "${VARS[@]}"
 
-echo "── 4/5 · create the Genie space ───────────────────────────────"
-bash resources/genie/create_genie_space.sh "$PROFILE" "$DEMO_CATALOG" "$DEMO_SCHEMA" "$DEMO_WAREHOUSE_ID" || true
+echo "── 4/5 · create + curate the Genie space ──────────────────────"
+python3 resources/genie/curate_genie_space.py "$PROFILE" "$DEMO_CATALOG" "$DEMO_SCHEMA" "$DEMO_WAREHOUSE_ID" || true
 
 echo "── 5/5 · start the app ────────────────────────────────────────"
 databricks bundle run site_suitability_app -p "$PROFILE" "${VARS[@]}" || {
