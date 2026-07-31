@@ -6,6 +6,8 @@ INDEX_HTML = r"""<!DOCTYPE html>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
 <title>Site-Suitability Explorer</title>
+<link href="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.css" rel="stylesheet"/>
+<script src="https://unpkg.com/maplibre-gl@3.6.2/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/deck.gl@8.9.35/dist.min.js"></script>
 <script src="https://unpkg.com/h3-js@4.1.0/dist/h3-js.umd.js"></script>
 <style>
@@ -87,13 +89,23 @@ function color(score){
   return [Math.round(a[0]+(b[0]-a[0])*f),Math.round(a[1]+(b[1]-a[1])*f),Math.round(a[2]+(b[2]-a[2])*f)];
 }
 
-const deckgl = new DeckGL({
+const {MapboxOverlay} = deck;
+
+// MapLibre GL renders the actual basemap (CARTO Positron style, no token needed);
+// deck.gl rides on top as an interleaved overlay so the hexes sit over real geography.
+const map = new maplibregl.Map({
   container:'map',
-  mapStyle:'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
-  initialViewState:{longitude:-2.5, latitude:54.2, zoom:5.1, pitch:0},
-  controller:true,
-  layers:[]
+  style:'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',
+  center:[-2.5, 54.2], zoom:5.1
 });
+map.addControl(new maplibregl.NavigationControl({showCompass:false}), 'bottom-right');
+
+const overlay = new MapboxOverlay({
+  interleaved:true,
+  layers:[],
+  getTooltip:({object})=>object&&{html:`<div style="font:13px DM Sans,sans-serif;padding:4px 6px"><b>Score ${object.properties.score}</b><br/>wind ${object.properties.wind} m/s</div>`}
+});
+map.on('load', ()=>{ map.addControl(overlay); refresh(); });
 
 function render(){
   const fc={type:'FeatureCollection',features:CELLS.map(c=>({
@@ -104,15 +116,13 @@ function render(){
   const layer=new GeoJsonLayer({
     id:'hex', data:fc, pickable:true, stroked:true, filled:true,
     getFillColor:f=>{const c=color(f.properties.score);return SELECTED.has(f.properties.h3_id)?[255,54,33,235]:[...c,170];},
-    getLineColor:f=>SELECTED.has(f.properties.h3_id)?[255,54,33,255]:[255,255,255,60],
+    getLineColor:f=>SELECTED.has(f.properties.h3_id)?[255,54,33,255]:[255,255,255,90],
     getLineWidth:f=>SELECTED.has(f.properties.h3_id)?3:1, lineWidthUnits:'pixels',
     updateTriggers:{getFillColor:[...SELECTED],getLineColor:[...SELECTED],getLineWidth:[...SELECTED]},
     onClick:info=>{if(info.object){const id=info.object.properties.h3_id;
-      SELECTED.has(id)?SELECTED.delete(id):SELECTED.add(id);updateSel();render();}},
-    getTooltip:({object})=>object&&`Score ${object.properties.score} · wind ${object.properties.wind} m/s`
+      SELECTED.has(id)?SELECTED.delete(id):SELECTED.add(id);updateSel();render();}}
   });
-  deckgl.setProps({layers:[layer],
-    getTooltip:({object})=>object&&{html:`<div style="font:13px DM Sans,sans-serif;padding:4px 6px"><b>Score ${object.properties.score}</b><br/>wind ${object.properties.wind} m/s</div>`}});
+  overlay.setProps({layers:[layer]});
 }
 
 function updateSel(){
@@ -148,7 +158,8 @@ document.getElementById('save').onclick=async()=>{
 };
 document.getElementById('clear').onclick=()=>{SELECTED.clear();updateSel();render();};
 
-pct(); refresh();
+// Initialise slider labels; the first data refresh is triggered by map 'load'.
+pct();
 </script>
 </body>
 </html>

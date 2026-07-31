@@ -55,14 +55,28 @@ else:
 # COMMAND ----------
 
 # MAGIC %md ## Build the per-cell feature table
-# MAGIC Left join wind resource with capacity on the shared H3 key, and derive a normalised
-# MAGIC 0–1 sub-score for each criterion (min–max scaled across GB), then the weighted total.
+# MAGIC The wind raster covers a rectangle that includes open sea, so we first **clip to onshore
+# MAGIC GB** with a spatial join against the region boundaries (this demo is about onshore siting).
+# MAGIC Then we join wind resource with capacity on the shared H3 key and derive a normalised
+# MAGIC 0–1 sub-score per criterion (min–max scaled across GB), and the weighted total.
 
 # COMMAND ----------
 
 spark.sql(f"""
 CREATE OR REPLACE TABLE {CATALOG}.{SCHEMA}.gold_site_suitability AS
-WITH base AS (
+WITH onshore AS (
+  -- keep only wind cells that fall on UK land (drop the offshore/ocean rectangle).
+  -- Local Authority Districts cover all of GB + NI (regions are England-only).
+  -- A cell can touch several LADs, so group by the cell to dedup (DISTINCT isn't
+  -- allowed on GEOMETRY columns — carry geom through with first()).
+  SELECT w.h3_cell, first(w.h3_id) AS h3_id, first(w.geom) AS geom,
+         first(w.wind_speed_100m) AS wind_speed_100m
+  FROM {WIND_SRC} w
+  JOIN {CATALOG}.{SCHEMA}.bronze_local_authorities l
+    ON ST_Intersects(l.geom, w.geom)
+  GROUP BY w.h3_cell
+),
+base AS (
   SELECT
     w.h3_cell,
     w.h3_id,
@@ -71,7 +85,7 @@ WITH base AS (
     coalesce(c.operational_mw, 0)  AS operational_mw,
     coalesce(c.pipeline_mw, 0)     AS pipeline_mw,
     coalesce(c.project_count, 0)   AS project_count
-  FROM {WIND_SRC} w
+  FROM onshore w
   LEFT JOIN {CATALOG}.{SCHEMA}.gold_h3_capacity c USING (h3_cell)
 ),
 bounds AS (

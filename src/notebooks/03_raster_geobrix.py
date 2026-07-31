@@ -89,19 +89,23 @@ df_tiles = (
     .load(wind_path)
 )
 print("raster tiles:", df_tiles.count())
-# rst_summary returns JSON metadata per tile (dims, CRS, bands) — a quick sanity peek.
-df_tiles.withColumn("summary", rx.rst_summary("tile")).select("summary").show(1, truncate=120)
+# Check the source CRS: gbx_rst_h3_tessellate interprets the raster as EPSG:4326, so if the
+# source is projected (Global Wind Atlas ships a projected CRS) we MUST reproject first —
+# otherwise the H3 cells land in the wrong place on the globe.
+df_tiles.select(rx.rst_srid("tile").alias("srid")).distinct().show()
 
 # COMMAND ----------
 
-# MAGIC %md ## 2 · Tessellate the raster onto the H3 mesh
-# MAGIC `gbx_rst_h3_tessellate` is a lightweight-tier **UDTF** (SQL `LATERAL`): each raster tile is
-# MAGIC clipped to the H3 cells it covers, yielding one sub-raster (`cellid`, `raster`, `metadata`)
-# MAGIC per cell. We rebuild the `tile` struct so downstream `rst_*` ops keep working.
+# MAGIC %md ## 2 · Reproject to EPSG:4326, then tessellate onto the H3 mesh
+# MAGIC `gbx_rst_h3_tessellate` (a lightweight-tier **UDTF**, SQL `LATERAL`) interprets pixels as
+# MAGIC lon/lat, so we `rst_transform` each tile to **4326** first. It then clips each tile to the
+# MAGIC H3 cells it covers, yielding one sub-raster (`cellid`, `raster`, `metadata`) per cell.
 
 # COMMAND ----------
 
-df_tiles.filter(F.isnotnull("tile")).createOrReplaceTempView("wind_tiles")
+# Reproject to WGS84 up front (no-op if already 4326), then tessellate.
+df_4326 = df_tiles.filter(F.isnotnull("tile")).withColumn("tile", rx.rst_transform("tile", F.lit(4326)))
+df_4326.filter(F.isnotnull("tile")).createOrReplaceTempView("wind_tiles")
 
 df_cells = spark.sql(f"""
   SELECT
