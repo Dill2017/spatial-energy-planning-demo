@@ -1,0 +1,164 @@
+# Databricks notebook source
+# MAGIC %md
+# MAGIC # 03 · Raster — wind resource on the lakehouse with **geobrix**
+# MAGIC
+# MAGIC GIS teams often assume *raster* is the one thing that has to live in specialist software.
+# MAGIC This notebook shows raster processing running natively on Databricks with
+# MAGIC [**geobrix**](https://github.com/databrickslabs/geobrix) (the Databricks Labs successor to
+# MAGIC Mosaic), reading a real **wind-speed-at-100 m** surface for Great Britain and reducing it
+# MAGIC onto the *same H3 mesh* the vector notebook produced.
+# MAGIC
+# MAGIC The result: a resource value per hexagon that plugs straight into site-suitability scoring —
+# MAGIC no desktop raster tools, no export/import.
+# MAGIC
+# MAGIC > **Tier:** lightweight (`databricks.labs.gbx.pyrx`), pure-Python/rasterio, runs on
+# MAGIC > **Serverless** — no init script, no GDAL install. Heavyweight (Scala+GDAL) exists for
+# MAGIC > classic clusters but we don't need it here.
+
+# COMMAND ----------
+
+dbutils.widgets.text("catalog", "geo_sme_emea_catalog", "Catalog")
+dbutils.widgets.text("schema", "neso_sep", "Schema")
+dbutils.widgets.text("raster_volume", "geo_raw", "Raw/raster volume")
+CATALOG = dbutils.widgets.get("catalog")
+SCHEMA = dbutils.widgets.get("schema")
+VOLUME = dbutils.widgets.get("raster_volume")
+VOL_PATH = f"/Volumes/{CATALOG}/{SCHEMA}/{VOLUME}"
+H3_RES = 6  # must match 02_vector_spatial
+
+# COMMAND ----------
+
+# MAGIC %md ## Install geobrix from the wheel staged in the Volume
+# MAGIC `01_ingest` downloaded the wheel into `…/geo_raw/lib`. Installing from the Volume keeps
+# MAGIC redeploys reproducible and works in locked-down workspaces with no public PyPI egress.
+
+# COMMAND ----------
+
+import glob
+
+whl = sorted(glob.glob(f"{VOL_PATH}/lib/geobrix-*-py3-none-any.whl"))[-1]
+print("installing", whl)
+
+# COMMAND ----------
+
+# MAGIC %pip install --quiet --no-deps rasterio pyproj
+# MAGIC # geobrix[light] pulls rasterio/pyogrio/shapely; install the wheel from the Volume.
+
+# COMMAND ----------
+
+# Install the geobrix wheel (path resolved above). %pip needs a literal, so read it back.
+whl_path = sorted(glob.glob(f"/Volumes/{dbutils.widgets.get('catalog')}/{dbutils.widgets.get('schema')}/{dbutils.widgets.get('raster_volume')}/lib/geobrix-*-py3-none-any.whl"))[-1]
+%pip install --quiet "geobrix[light] @ file://{whl_path}"
+
+# COMMAND ----------
+
+dbutils.library.restartPython()
+
+# COMMAND ----------
+
+# Re-read widgets after Python restart
+CATALOG = dbutils.widgets.get("catalog")
+SCHEMA = dbutils.widgets.get("schema")
+VOLUME = dbutils.widgets.get("raster_volume")
+VOL_PATH = f"/Volumes/{CATALOG}/{SCHEMA}/{VOLUME}"
+H3_RES = 6
+spark.sql(f"USE {CATALOG}.{SCHEMA}")
+
+from pyspark.sql import functions as F
+
+# GeoBrix lightweight tier: register rst_* SQL functions + light raster readers.
+from databricks.labs.gbx.pyrx import functions as rx
+rx.register(spark)
+from databricks.labs.gbx.ds.register import register as register_readers
+register_readers(spark)
+print("geobrix registered (lightweight tier)")
+
+# COMMAND ----------
+
+# MAGIC %md ## 1 · Read the wind-speed GeoTIFF
+# MAGIC The `gtiff_gbx` reader splits the scene into ~32 MB in-memory sub-tiles (`sizeInMB`),
+# MAGIC which keeps each Serverless task within memory. Each row is a raster *tile*.
+
+# COMMAND ----------
+
+wind_path = f"{VOL_PATH}/gbr_wind_speed_100m.tif"
+
+df_tiles = (
+    spark.read.format("gtiff_gbx")
+    .option("sizeInMB", "32")
+    .load(wind_path)
+)
+print("raster tiles:", df_tiles.count())
+# rst_summary returns JSON metadata per tile (dims, CRS, bands) — a quick sanity peek.
+df_tiles.withColumn("summary", rx.rst_summary("tile")).select("summary").show(1, truncate=120)
+
+# COMMAND ----------
+
+# MAGIC %md ## 2 · Tessellate the raster onto the H3 mesh
+# MAGIC `gbx_rst_h3_tessellate` is a lightweight-tier **UDTF** (SQL `LATERAL`): each raster tile is
+# MAGIC clipped to the H3 cells it covers, yielding one sub-raster (`cellid`, `raster`, `metadata`)
+# MAGIC per cell. We rebuild the `tile` struct so downstream `rst_*` ops keep working.
+
+# COMMAND ----------
+
+df_tiles.filter(F.isnotnull("tile")).createOrReplaceTempView("wind_tiles")
+
+df_cells = spark.sql(f"""
+  SELECT
+    t.cellid AS h3_cell,
+    named_struct('cellid', t.cellid, 'raster', t.raster, 'metadata', t.metadata) AS tile
+  FROM wind_tiles s,
+  LATERAL gbx_rst_h3_tessellate(s.tile, {H3_RES}) t
+""")
+print("tessellated cell-tiles:", df_cells.count())
+
+# COMMAND ----------
+
+# MAGIC %md ## 3 · Reduce each cell's raster to a mean wind speed
+# MAGIC `rst_apply` is the lightweight-tier escape hatch: it hands each tile to a Python function
+# MAGIC as a rasterio dataset. We take the band-1 mean per cell-tile, average across tiles so each
+# MAGIC H3 cell has one value, and materialise the hexagon boundary as `GEOMETRY` for mapping.
+
+# COMMAND ----------
+
+from databricks.labs.gbx.pyrx.functions import rst_apply
+
+
+def _band1_mean(dataset):
+    try:
+        return float(dataset.statistics(bidx=1).mean)
+    except Exception:  # noqa: BLE001 - empty / all-nodata tiles
+        return None
+
+
+df_measure = (
+    df_cells.withColumn("cell_mean", rst_apply("tile", _band1_mean))
+    .where("cell_mean IS NOT NULL AND cell_mean > 0")
+)
+df_measure.createOrReplaceTempView("wind_cell_means")
+
+spark.sql(f"""
+CREATE OR REPLACE TABLE {CATALOG}.{SCHEMA}.gold_h3_wind AS
+SELECT
+  h3_cell,
+  h3_h3tostring(h3_cell)                                       AS h3_id,
+  round(avg(cell_mean), 2)                                     AS wind_speed_100m,
+  ST_SetSRID(ST_GeomFromWKB(h3_boundaryaswkb(h3_cell)), 4326)  AS geom
+FROM wind_cell_means
+GROUP BY h3_cell
+""")
+
+n = spark.table(f"{CATALOG}.{SCHEMA}.gold_h3_wind").count()
+print("gold_h3_wind cells:", n)
+display(spark.sql(f"""
+  SELECT h3_id, wind_speed_100m FROM {CATALOG}.{SCHEMA}.gold_h3_wind
+  ORDER BY wind_speed_100m DESC LIMIT 10
+"""))
+
+# COMMAND ----------
+
+# MAGIC %md ## Output
+# MAGIC - `gold_h3_wind` — mean wind speed (100 m) per H3 cell, with hexagon geometry.
+# MAGIC
+# MAGIC This shares the H3 grid with `gold_h3_capacity`, so the suitability notebook can join
+# MAGIC resource ↔ existing capacity ↔ constraints on a single key. Next: `04_suitability`.

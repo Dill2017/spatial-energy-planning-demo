@@ -1,0 +1,11 @@
+resources:
+  apps:
+    site_suitability_app:
+      name: "site-suitability-${bundle.target}"
+      description: "Interactive site-suitability explorer — tune weights, re-rank the H3 mesh, write a shortlist back to Unity Catalog."
+      source_code_path: ../src/app
+      resources:
+        - name: sql-warehouse
+          sql_warehouse:
+            id: ${var.warehouse_id}
+            permission: CAN_USE

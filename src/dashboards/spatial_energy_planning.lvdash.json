@@ -1,0 +1,235 @@
+{
+  "datasets": [
+    {
+      "name": "ds_region",
+      "displayName": "Region capacity",
+      "config": {
+        "version": "1.1",
+        "source": "gold_region_capacity",
+        "dimensions": [
+          {"name": "region_name", "expr": "source.region_name", "displayName": "Region"},
+          {"name": "project_count", "expr": "source.project_count", "displayName": "Projects"},
+          {"name": "total_capacity_mw", "expr": "source.total_capacity_mw", "displayName": "Total capacity (MW)"},
+          {"name": "operational_mw", "expr": "source.operational_mw", "displayName": "Operational (MW)"},
+          {"name": "solar_mw", "expr": "source.solar_mw", "displayName": "Solar (MW)"},
+          {"name": "wind_mw", "expr": "source.wind_mw", "displayName": "Wind (MW)"},
+          {"name": "battery_mw", "expr": "source.battery_mw", "displayName": "Battery (MW)"}
+        ],
+        "measures": [
+          {"name": "region_boundary", "expr": "first(source.geom)", "displayName": "Region boundary"},
+          {"name": "sum_capacity", "expr": "sum(source.total_capacity_mw)", "displayName": "Capacity (MW)"}
+        ]
+      }
+    },
+    {
+      "name": "ds_hex",
+      "displayName": "H3 capacity",
+      "config": {
+        "version": "1.1",
+        "source": "gold_h3_capacity",
+        "dimensions": [
+          {"name": "h3_id", "expr": "source.h3_id", "displayName": "H3 cell"},
+          {"name": "total_capacity_mw", "expr": "source.total_capacity_mw", "displayName": "Total capacity (MW)"},
+          {"name": "pipeline_mw", "expr": "source.pipeline_mw", "displayName": "Pipeline (MW)"},
+          {"name": "project_count", "expr": "source.project_count", "displayName": "Projects"}
+        ],
+        "measures": [
+          {"name": "hex_boundary", "expr": "first(source.geom)", "displayName": "Hex boundary"},
+          {"name": "sum_capacity", "expr": "sum(source.total_capacity_mw)", "displayName": "Capacity (MW)"}
+        ]
+      }
+    },
+    {
+      "name": "ds_suit",
+      "displayName": "Site suitability",
+      "config": {
+        "version": "1.1",
+        "source": "gold_site_suitability",
+        "dimensions": [
+          {"name": "h3_id", "expr": "source.h3_id", "displayName": "H3 cell"},
+          {"name": "suitability_score", "expr": "source.suitability_score", "displayName": "Suitability"},
+          {"name": "wind_speed_100m", "expr": "source.wind_speed_100m", "displayName": "Wind speed (m/s)"},
+          {"name": "operational_mw", "expr": "source.operational_mw", "displayName": "Operational (MW)"},
+          {"name": "pipeline_mw", "expr": "source.pipeline_mw", "displayName": "Pipeline (MW)"}
+        ],
+        "measures": [
+          {"name": "suit_boundary", "expr": "first(source.geom)", "displayName": "Hex boundary"},
+          {"name": "avg_suit", "expr": "avg(source.suitability_score)", "displayName": "Suitability"}
+        ]
+      }
+    }
+  ],
+  "pages": [
+    {
+      "name": "page_overview",
+      "displayName": "Capacity by region",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": 1,
+      "layout": [
+        {
+          "position": {"x": 0, "y": 0, "width": 12, "height": 1},
+          "widget": {
+            "name": "title_region",
+            "textbox_spec": "# Where is renewable capacity concentrating?\nInstalled + pipeline capacity by GB region — rendered from custom `GEOMETRY` boundaries, natively in AI/BI."
+          }
+        },
+        {
+          "position": {"x": 0, "y": 1, "width": 8, "height": 9},
+          "widget": {
+            "name": "region_choropleth",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_region",
+                  "fields": [
+                    {"name": "sum(total_capacity_mw)", "expression": "SUM(`total_capacity_mw`)"},
+                    {"name": "region_name", "expression": "`region_name`"},
+                    {"name": "geo_measure(region_boundary)", "expression": "ST_ASGEOJSON(MEASURE(`region_boundary`))"}
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "choropleth-map",
+              "encodings": {
+                "color": {"fieldName": "sum(total_capacity_mw)", "displayName": "Capacity (MW)", "scale": {"type": "quantitative"}},
+                "extra": [{"fieldName": "region_name"}],
+                "region": {"regionType": "custom", "fieldName": "geo_measure(region_boundary)"}
+              },
+              "data": {"queryName": "main_query"}
+            }
+          }
+        },
+        {
+          "position": {"x": 8, "y": 1, "width": 4, "height": 9},
+          "widget": {
+            "name": "region_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_region",
+                  "fields": [
+                    {"name": "region_name", "expression": "`region_name`"},
+                    {"name": "total_capacity_mw", "expression": "`total_capacity_mw`"},
+                    {"name": "wind_mw", "expression": "`wind_mw`"},
+                    {"name": "solar_mw", "expression": "`solar_mw`"},
+                    {"name": "battery_mw", "expression": "`battery_mw`"}
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {"fieldName": "region_name", "title": "Region"},
+                  {"fieldName": "total_capacity_mw", "title": "Total MW"},
+                  {"fieldName": "wind_mw", "title": "Wind"},
+                  {"fieldName": "solar_mw", "title": "Solar"},
+                  {"fieldName": "battery_mw", "title": "Battery"}
+                ]
+              },
+              "data": {"queryName": "main_query"}
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "page_hex",
+      "displayName": "H3 hex mesh",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": 1,
+      "layout": [
+        {
+          "position": {"x": 0, "y": 0, "width": 12, "height": 1},
+          "widget": {
+            "name": "title_hex",
+            "textbox_spec": "# Capacity on an H3 hexagonal mesh\nThe hex aggregation that is slow on the GIS desktop — here as a `GROUP BY`, rendered as custom-geometry hexagons."
+          }
+        },
+        {
+          "position": {"x": 0, "y": 1, "width": 12, "height": 10},
+          "widget": {
+            "name": "hex_choropleth",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_hex",
+                  "fields": [
+                    {"name": "sum(total_capacity_mw)", "expression": "SUM(`total_capacity_mw`)"},
+                    {"name": "h3_id", "expression": "`h3_id`"},
+                    {"name": "geo_measure(hex_boundary)", "expression": "ST_ASGEOJSON(MEASURE(`hex_boundary`))"}
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "choropleth-map",
+              "encodings": {
+                "color": {"fieldName": "sum(total_capacity_mw)", "displayName": "Capacity (MW)", "scale": {"type": "quantitative"}},
+                "extra": [{"fieldName": "h3_id"}],
+                "region": {"regionType": "custom", "fieldName": "geo_measure(hex_boundary)"}
+              },
+              "data": {"queryName": "main_query"}
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "page_suit",
+      "displayName": "Site suitability",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": 1,
+      "layout": [
+        {
+          "position": {"x": 0, "y": 0, "width": 12, "height": 1},
+          "widget": {
+            "name": "title_suit",
+            "textbox_spec": "# Where should the next wind sites go?\nMulti-criteria suitability (resource + grid + headroom) per hexagon — vector + raster fused on one grid."
+          }
+        },
+        {
+          "position": {"x": 0, "y": 1, "width": 12, "height": 10},
+          "widget": {
+            "name": "suit_choropleth",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_suit",
+                  "fields": [
+                    {"name": "avg(suitability_score)", "expression": "AVG(`suitability_score`)"},
+                    {"name": "h3_id", "expression": "`h3_id`"},
+                    {"name": "geo_measure(suit_boundary)", "expression": "ST_ASGEOJSON(MEASURE(`suit_boundary`))"}
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 1,
+              "widgetType": "choropleth-map",
+              "encodings": {
+                "color": {"fieldName": "avg(suitability_score)", "displayName": "Suitability", "scale": {"type": "quantitative"}},
+                "extra": [{"fieldName": "h3_id"}],
+                "region": {"regionType": "custom", "fieldName": "geo_measure(suit_boundary)"}
+              },
+              "data": {"queryName": "main_query"}
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

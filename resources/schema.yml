@@ -1,0 +1,14 @@
+resources:
+  schemas:
+    neso_sep:
+      catalog_name: ${var.catalog}
+      name: ${var.schema}
+      comment: "NESO strategic (spatial) energy planning demo — DAP-native geospatial."
+
+  volumes:
+    geo_raw:
+      catalog_name: ${var.catalog}
+      schema_name: ${var.schema}
+      name: ${var.raster_volume}
+      volume_type: MANAGED
+      comment: "Raw downloads (REPD CSV, ONS GeoJSON) and raster (GeoTIFF) source files."

@@ -1,0 +1,35 @@
+# Spatial Energy Planning Demo — Databricks Asset Bundle
+# Strategic spatial energy planning done natively in Databricks:
+# native vector spatial (ST_ + H3), raster (geobrix), AI/BI custom-geometry
+# choropleths, Genie NL Q&A, and an interactive site-suitability App.
+#
+# Data is 100% public (UK renewables + ONS boundaries) and every table is
+# built by the job in this bundle, so any workspace that deploys this DAB
+# reproduces the identical demo. See README.md and configure with ./setup.sh.
+bundle:
+  name: spatial-energy-planning-demo
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: Unity Catalog for all demo assets
+    default: geo_sme_emea_catalog
+  schema:
+    description: Schema (database) holding the demo tables/volumes
+    default: neso_sep
+  warehouse_id:
+    description: Serverless SQL warehouse used by dashboard + Genie
+    default: 994009ac5de169d0 # Serverless Starter Warehouse
+  raster_volume:
+    description: UC Volume name for raster + downloaded source files
+    default: geo_raw
+
+targets:
+  # Single portable target. The workspace comes from the --profile passed at
+  # deploy time (see setup.sh / deploy.sh), so this bundle is not tied to any
+  # one workspace. Override catalog/schema/warehouse_id via --var or setup.sh.
+  dev:
+    default: true
+    mode: development

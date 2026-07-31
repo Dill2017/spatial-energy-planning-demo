@@ -1,0 +1,16 @@
+# Local config written by setup.sh (contains workspace-specific ids)
+.env
+
+# Databricks bundle build artifacts
+.databricks/
+*.tfstate
+*.tfstate.backup
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+
+# OS
+.DS_Store

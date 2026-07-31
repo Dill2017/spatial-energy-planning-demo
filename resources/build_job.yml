@@ -1,0 +1,53 @@
+resources:
+  jobs:
+    neso_geo_build:
+      name: "[${bundle.target}] NESO Geo Demo — Build Pipeline"
+      tags:
+        project: neso-geo-demo
+        owner: dilshad.shawki
+      # Serverless job compute (no cluster block) — native GEOMETRY/ST_/H3 on
+      # serverless env v5+ (DBR 18 GA). geobrix is NOT on PyPI, so the raster
+      # notebook %pip installs it from the wheel staged in the Volume by 01_ingest.
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "5"
+            dependencies: []
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+        - name: raster_volume
+          default: ${var.raster_volume}
+      tasks:
+        - task_key: ingest
+          notebook_task:
+            notebook_path: ../src/notebooks/01_ingest_uk_data.py
+          environment_key: default
+
+        - task_key: vector_spatial
+          depends_on:
+            - task_key: ingest
+          notebook_task:
+            notebook_path: ../src/notebooks/02_vector_spatial.py
+          environment_key: default
+
+        - task_key: raster_geobrix
+          depends_on:
+            - task_key: ingest
+          notebook_task:
+            notebook_path: ../src/notebooks/03_raster_geobrix.py
+          environment_key: default
+
+        - task_key: suitability
+          # Runs once both upstreams have finished, regardless of the raster outcome:
+          # vector_spatial must succeed, but a raster_geobrix failure only means the
+          # suitability notebook falls back to a neutral wind layer (see 04_suitability).
+          run_if: ALL_DONE
+          depends_on:
+            - task_key: vector_spatial
+            - task_key: raster_geobrix
+          notebook_task:
+            notebook_path: ../src/notebooks/04_suitability.py
+          environment_key: default

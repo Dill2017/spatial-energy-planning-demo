@@ -1,0 +1,17 @@
+command:
+  - "uvicorn"
+  - "app:app"
+  - "--host"
+  - "0.0.0.0"
+  - "--port"
+  - "8000"
+
+env:
+  # SQL warehouse the app queries (wired to the bundle's warehouse at deploy time).
+  - name: DATABRICKS_WAREHOUSE_ID
+    valueFrom: sql-warehouse
+  # Catalog/schema are injected by the bundle (see resources/app.yml).
+  - name: DEMO_CATALOG
+    value: "geo_sme_emea_catalog"
+  - name: DEMO_SCHEMA
+    value: "neso_sep"
