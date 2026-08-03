@@ -134,13 +134,24 @@ display(spark.sql(f"""
 
 # MAGIC %md ## The payoff map — where should new wind go? (deck.gl)
 # MAGIC The suitability score per H3 cell, as an interactive choropleth over GB. This is the same
-# MAGIC surface the Site-Suitability app serves — here it's one notebook cell. Darker → higher
-# MAGIC suitability. (For interactive runs outside the job, uncomment the pip install.)
+# MAGIC surface the Site-Suitability app serves — here it's one notebook cell. Darker → higher suitability.
 
 # COMMAND ----------
 
-# %pip install --quiet pydeck
-# dbutils.library.restartPython()
+# MAGIC %pip install --quiet pydeck
+
+# COMMAND ----------
+
+# Restart so pydeck is importable (no-op cost in the job; makes interactive runs just work),
+# then re-establish context — the suitability table is already in Unity Catalog.
+dbutils.library.restartPython()
+
+# COMMAND ----------
+
+dbutils.widgets.text("catalog", "geo_sme_emea_catalog", "Catalog")
+dbutils.widgets.text("schema", "neso_sep", "Schema")
+CATALOG = dbutils.widgets.get("catalog")
+SCHEMA = dbutils.widgets.get("schema")
 
 # COMMAND ----------
 

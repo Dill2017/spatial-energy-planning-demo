@@ -47,8 +47,9 @@ print("installing", whl)
 # COMMAND ----------
 
 # Install the geobrix wheel (path resolved above). %pip needs a literal, so read it back.
+# pydeck is added here too (for the inline H3 wind map) so a single restart covers both.
 whl_path = sorted(glob.glob(f"/Volumes/{dbutils.widgets.get('catalog')}/{dbutils.widgets.get('schema')}/{dbutils.widgets.get('raster_volume')}/lib/geobrix-*-py3-none-any.whl"))[-1]
-%pip install --quiet "geobrix[light] @ file://{whl_path}"
+%pip install --quiet pydeck "geobrix[light] @ file://{whl_path}"
 
 # COMMAND ----------
 

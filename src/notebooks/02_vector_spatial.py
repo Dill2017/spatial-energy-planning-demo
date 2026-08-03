@@ -173,16 +173,25 @@ display(spark.table(f"{CATALOG}.{SCHEMA}.gold_region_capacity").drop("geom"))
 # MAGIC No export to ArcGIS, no FME hop. We use `plotly` for points (renders natively via
 # MAGIC `display`) and `pydeck`/deck.gl for the H3 hex mesh and region polygons — all with
 # MAGIC token-free Carto basemaps.
-# MAGIC
-# MAGIC > `plotly` + `pydeck` are declared as job dependencies (see `resources/build_job.yml`).
-# MAGIC > If you're running this notebook interactively outside the job, uncomment the pip
-# MAGIC > install below.
 
 # COMMAND ----------
 
-# For interactive (non-job) runs, uncomment:
-# %pip install --quiet plotly pydeck
-# dbutils.library.restartPython()
+# MAGIC %pip install --quiet plotly pydeck
+
+# COMMAND ----------
+
+# The install above needs a Python restart to become importable. This is a no-op cost in the
+# job (plotly/pydeck are already in the job environment) but makes interactive runs just work.
+dbutils.library.restartPython()
+
+# COMMAND ----------
+
+# Re-establish context after the restart (restartPython clears Python state; the tables are
+# already written to Unity Catalog, so the map cells below just re-read them via SQL).
+dbutils.widgets.text("catalog", "geo_sme_emea_catalog", "Catalog")
+dbutils.widgets.text("schema", "neso_sep", "Schema")
+CATALOG = dbutils.widgets.get("catalog")
+SCHEMA = dbutils.widgets.get("schema")
 
 # COMMAND ----------
 
