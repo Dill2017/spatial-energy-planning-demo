@@ -132,6 +132,52 @@ display(spark.sql(f"""
 
 # COMMAND ----------
 
+# MAGIC %md ## The payoff map — where should new wind go? (deck.gl)
+# MAGIC The suitability score per H3 cell, as an interactive choropleth over GB. This is the same
+# MAGIC surface the Site-Suitability app serves — here it's one notebook cell. Darker → higher
+# MAGIC suitability. (For interactive runs outside the job, uncomment the pip install.)
+
+# COMMAND ----------
+
+# %pip install --quiet pydeck
+# dbutils.library.restartPython()
+
+# COMMAND ----------
+
+import pydeck as pdk
+
+suit_pdf = spark.sql(f"""
+  SELECT h3_id, suitability_score, wind_speed_100m, operational_mw, pipeline_mw
+  FROM {CATALOG}.{SCHEMA}.gold_site_suitability
+""").toPandas()
+
+suit_pdf["suitability_score"] = suit_pdf["suitability_score"].fillna(0)
+
+
+# score 0-100 -> slate→blue→green→amber→coral (matches the app's legend)
+def _ramp(s):
+    stops = [(58, 74, 82), (34, 114, 180), (0, 169, 114), (255, 171, 0), (255, 95, 70)]
+    t = max(0.0, min(1.0, (s or 0) / 100.0)) * (len(stops) - 1)
+    i = int(t); f = t - i; a = stops[i]; b = stops[min(i + 1, len(stops) - 1)]
+    return [int(a[0] + (b[0] - a[0]) * f), int(a[1] + (b[1] - a[1]) * f),
+            int(a[2] + (b[2] - a[2]) * f), 205]
+
+suit_pdf["fill"] = suit_pdf["suitability_score"].apply(_ramp)
+
+suit_layer = pdk.Layer(
+    "H3HexagonLayer", suit_pdf, get_hexagon="h3_id", get_fill_color="fill",
+    pickable=True, extruded=False, stroked=False,
+)
+view = pdk.ViewState(latitude=54.5, longitude=-2.5, zoom=4.6)
+deck = pdk.Deck(
+    layers=[suit_layer], initial_view_state=view, map_provider="carto", map_style="light",
+    tooltip={"text": "Suitability: {suitability_score}\nWind: {wind_speed_100m} m/s\n"
+                     "Operational: {operational_mw} MW\nPipeline: {pipeline_mw} MW"},
+)
+displayHTML(deck.to_html(as_string=True, notebook_display=False))
+
+# COMMAND ----------
+
 # MAGIC %md ## Candidate shortlist table (for the App writeback)
 # MAGIC The App lets a planner save chosen cells. We create the empty, governed target table here
 # MAGIC so the schema is owned by the pipeline and the App only ever appends rows.

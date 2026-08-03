@@ -49,9 +49,13 @@ A single Databricks Asset Bundle (DAB) deploys:
 | Notebook | What it demonstrates |
 |---|---|
 | `01_ingest_uk_data` | Pulls public data straight from source into Unity Catalog (governed catalog / schema / Volume). No pre-baked tables. |
-| `02_vector_spatial` | **Native vector spatial SQL** — point-in-polygon spatial joins, proximity/distance in metres, **H3 hexagonal aggregation**, and region roll-ups. The "GIS does this, slowly" workload, as governed SQL. |
-| `03_raster_geobrix` | **Raster on the lakehouse** with [geobrix](https://github.com/databrickslabs/geobrix) — reads a wind-resource GeoTIFF and reduces it onto the same H3 mesh. No desktop raster tools. |
-| `04_suitability` | Fuses resource + existing capacity + headroom into a transparent, weighted **site-suitability score** per hexagon. |
+| `02_vector_spatial` | **Native vector spatial SQL** — point-in-polygon spatial joins, proximity/distance in metres, **H3 hexagonal aggregation**, and region roll-ups. The "GIS does this, slowly" workload, as governed SQL. Ends with **inline maps** (project points, H3 capacity mesh, region choropleth). |
+| `03_raster_geobrix` | **Raster on the lakehouse** with [geobrix](https://github.com/databrickslabs/geobrix) — reads a wind-resource GeoTIFF and reduces it onto the same H3 mesh. No desktop raster tools. Renders the raster **inline** (geobrix VizX) + an H3 wind choropleth. |
+| `04_suitability` | Fuses resource + existing capacity + headroom into a transparent, weighted **site-suitability score** per hexagon, and maps the result **inline** over GB. |
+| `05_curate_metadata` | Makes the data **Genie-ready**: table + column comments, PK/FK, and a pre-joined spatially-aware view (`gold_cell_planning`) so natural-language questions become correct spatial SQL. |
+
+Every spatial step **renders as a map right inside the notebook** — no export to a GIS
+desktop, no FME hop. See [Notebook visualisations](#notebook-visualisations) for the how and why.
 
 ### 2. An AI/BI dashboard
 Custom-geometry **choropleths** rendered directly from `GEOMETRY` columns — regions, the H3
@@ -112,6 +116,33 @@ shortlist back to a governed table** — the analyse-and-action loop, in one pla
 | **AI/BI dashboards with custom-geometry maps** | dashboard | Choropleths straight from `GEOMETRY` columns |
 | **AI/BI Genie** | Genie space | Natural-language Q&A over the spatial tables |
 | **Databricks Apps + writeback** | app | Interactive analysis and action, governed by UC |
+
+---
+
+## Notebook visualisations
+
+A big part of the "you don't need to leave the platform" story is that the spatial outputs
+**render as interactive maps inside the notebooks themselves** — not just as tables, and not
+by exporting to a GIS desktop. Each processing notebook ends with a map cell.
+
+| Notebook | Map | Library | Why this library |
+|---|---|---|---|
+| `02` | Renewable project **points** (14k, coloured by technology, sized by capacity) | **Plotly** (`px.scatter_map`) | The one library Databricks `display()` renders **natively** — no `displayHTML` needed. Token-free Carto basemap, handles 14k points effortlessly. |
+| `02` | **H3 capacity** hex mesh + **region** choropleth | **pydeck** (deck.gl `H3HexagonLayer`, `GeoJsonLayer`) | deck.gl renders H3 cells **straight from the `h3_id`** — no geometry conversion. It's the only option with a native H3 layer, and looks great in a demo. Region polygons come from `ST_AsGeoJSON`. |
+| `03` | The **wind raster** (inline) + H3 wind choropleth | **geobrix VizX** (`plot_raster`) + pydeck | `plot_raster` is purpose-built to render a raster tile inline (matplotlib, fully offline) — the cleanest way to show raster on the lakehouse, and geobrix is already loaded for the processing. |
+| `04` | The **site-suitability** surface over GB | **pydeck** (`H3HexagonLayer`) | Same H3-from-id pattern; the score ramp matches the app's legend so the notebook and the app tell one visual story. |
+
+**Why these three and not kepler.gl / folium widgets?** On Databricks **serverless**, the
+Jupyter-widget rendering path (ipywidgets comm protocol) is unreliable — `keplergl`'s widget
+and pydeck's `r.show()` don't render dependably. The patterns here deliberately avoid widgets:
+
+- **Plotly** → `fig.show()` / `display(fig)` (native Databricks support).
+- **pydeck** → `displayHTML(deck.to_html(as_string=True))` (self-contained HTML, not the widget).
+- **geobrix VizX** → matplotlib output (no widget, no CDN, works offline).
+
+None of them need a **Mapbox token** — basemaps are the token-free Carto styles. `plotly` and
+`pydeck` are declared as job dependencies in `resources/build_job.yml`; for interactive
+(non-job) runs each notebook has a commented `%pip install` cell you can enable.
 
 ---
 

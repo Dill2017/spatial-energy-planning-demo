@@ -12,7 +12,12 @@ resources:
         - environment_key: default
           spec:
             environment_version: "5"
-            dependencies: []
+            # Inline-map libraries for the notebook visuals (points via plotly,
+            # H3/polygons via pydeck). geobrix is installed from the Volume wheel
+            # inside the raster notebook.
+            dependencies:
+              - plotly
+              - pydeck
       parameters:
         - name: catalog
           default: ${var.catalog}

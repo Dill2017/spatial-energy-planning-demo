@@ -161,6 +161,64 @@ display(spark.sql(f"""
 
 # COMMAND ----------
 
+# MAGIC %md ## 4 · Visualise the raster — inline, with geobrix VizX
+# MAGIC `geobrix.vizx.plot_raster` renders a raster tile straight in the notebook (matplotlib,
+# MAGIC fully offline — no basemap tiles, no token). This is the raw wind-speed surface that GIS
+# MAGIC teams assume needs desktop software — shown here on the lakehouse.
+
+# COMMAND ----------
+
+try:
+    from databricks.labs.gbx.vizx import plot_raster
+    # grab one representative reprojected tile and render its raster bytes
+    tile_row = df_4326.select("tile").first()
+    if tile_row and tile_row["tile"] is not None:
+        plot_raster(tile_row["tile"]["raster"], fig_w=11, fig_h=8)
+    else:
+        print("no tile available to plot")
+except Exception as e:  # noqa: BLE001 - vizx is optional eye-candy, don't fail the job
+    print("vizx raster plot skipped:", type(e).__name__, str(e)[:120])
+
+# COMMAND ----------
+
+# MAGIC %md ### Wind resource on the H3 mesh (deck.gl)
+# MAGIC The per-cell mean wind speed, as an interactive H3 choropleth — the same grid the
+# MAGIC capacity data lives on, so resource and build-out line up cell-for-cell.
+
+# COMMAND ----------
+
+try:
+    import pydeck as pdk
+
+    wind_pdf = spark.sql(f"""
+      SELECT h3_id, wind_speed_100m FROM {CATALOG}.{SCHEMA}.gold_h3_wind
+    """).toPandas()
+
+    wind_pdf = wind_pdf.dropna(subset=["wind_speed_100m"])
+    _wmin, _wmax = wind_pdf["wind_speed_100m"].min(), wind_pdf["wind_speed_100m"].max()
+    _rng = max(_wmax - _wmin, 0.1)
+
+    # low wind = deep slate, high wind = coral (matches the app legend)
+    def _wind_fill(v):
+        t = (v - _wmin) / _rng
+        return [int(58 + 197 * t), int(74 + 21 * t), int(82 - 12 * t), 200]
+
+    wind_pdf["fill"] = wind_pdf["wind_speed_100m"].apply(_wind_fill)
+    layer = pdk.Layer(
+        "H3HexagonLayer", wind_pdf, get_hexagon="h3_id", get_fill_color="fill",
+        pickable=True, extruded=False, stroked=False,
+    )
+    view = pdk.ViewState(latitude=54.5, longitude=-2.5, zoom=4.6)
+    deck = pdk.Deck(
+        layers=[layer], initial_view_state=view, map_provider="carto", map_style="light",
+        tooltip={"text": "Wind speed: {wind_speed_100m} m/s"},
+    )
+    displayHTML(deck.to_html(as_string=True, notebook_display=False))
+except Exception as e:  # noqa: BLE001
+    print("pydeck wind map skipped:", type(e).__name__, str(e)[:120])
+
+# COMMAND ----------
+
 # MAGIC %md ## Output
 # MAGIC - `gold_h3_wind` — mean wind speed (100 m) per H3 cell, with hexagon geometry.
 # MAGIC

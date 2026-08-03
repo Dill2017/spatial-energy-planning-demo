@@ -168,6 +168,134 @@ display(spark.table(f"{CATALOG}.{SCHEMA}.gold_region_capacity").drop("geom"))
 
 # COMMAND ----------
 
+# MAGIC %md ## 5 · Visualise it — maps, inline, no GIS desktop
+# MAGIC The whole point: the spatial outputs above render **as maps right here in the notebook**.
+# MAGIC No export to ArcGIS, no FME hop. We use `plotly` for points (renders natively via
+# MAGIC `display`) and `pydeck`/deck.gl for the H3 hex mesh and region polygons — all with
+# MAGIC token-free Carto basemaps.
+# MAGIC
+# MAGIC > `plotly` + `pydeck` are declared as job dependencies (see `resources/build_job.yml`).
+# MAGIC > If you're running this notebook interactively outside the job, uncomment the pip
+# MAGIC > install below.
+
+# COMMAND ----------
+
+# For interactive (non-job) runs, uncomment:
+# %pip install --quiet plotly pydeck
+# dbutils.library.restartPython()
+
+# COMMAND ----------
+
+# MAGIC %md ### Where are GB's renewable projects? (point map)
+# MAGIC 14k real projects, coloured by technology, sized by capacity — a live `plotly` map.
+
+# COMMAND ----------
+
+import plotly.express as px
+
+pts = spark.sql(f"""
+  SELECT longitude, latitude, technology, capacity_mw, site_name, status
+  FROM {CATALOG}.{SCHEMA}.silver_projects_located
+  WHERE capacity_mw IS NOT NULL AND capacity_mw > 0
+""").toPandas()
+
+fig = px.scatter_map(
+    pts, lat="latitude", lon="longitude",
+    color="technology", size="capacity_mw", size_max=18, zoom=4.6,
+    hover_name="site_name", hover_data={"capacity_mw": True, "status": True},
+    map_style="carto-positron", height=680,
+    center={"lat": 54.5, "lon": -2.5},
+    title="GB renewable & storage projects (REPD) — by technology & capacity",
+)
+fig.update_layout(margin={"r": 0, "t": 40, "l": 0, "b": 0})
+fig.show()
+
+# COMMAND ----------
+
+# MAGIC %md ### Capacity on the H3 hex mesh (deck.gl `H3HexagonLayer`)
+# MAGIC deck.gl renders H3 cells **straight from the `h3_id`** — no geometry conversion. This is
+# MAGIC the hex-aggregation result from step 3, as an interactive choropleth.
+
+# COMMAND ----------
+
+import pydeck as pdk
+
+hex_pdf = spark.sql(f"""
+  SELECT h3_id, total_capacity_mw, pipeline_mw, project_count
+  FROM {CATALOG}.{SCHEMA}.gold_h3_capacity
+""").toPandas()
+
+# simple linear colour ramp on capacity (oat -> coral), computed in-frame.
+# fillna(0) guards against NaN from any null aggregates (int(NaN) would blow up).
+hex_pdf["total_capacity_mw"] = hex_pdf["total_capacity_mw"].fillna(0)
+_max = max(hex_pdf["total_capacity_mw"].max(), 1)
+
+
+def _cap_fill(v):
+    t = min((v or 0) / _max, 1)
+    return [255, int(200 - 170 * t), int(160 - 140 * t), 200]
+
+
+hex_pdf["fill"] = hex_pdf["total_capacity_mw"].apply(_cap_fill)
+
+h3_layer = pdk.Layer(
+    "H3HexagonLayer", hex_pdf, get_hexagon="h3_id",
+    get_fill_color="fill", pickable=True, extruded=False,
+    stroked=True, get_line_color=[255, 255, 255, 40], line_width_min_pixels=0.5,
+)
+view = pdk.ViewState(latitude=54.5, longitude=-2.5, zoom=4.6)
+deck = pdk.Deck(
+    layers=[h3_layer], initial_view_state=view,
+    map_provider="carto", map_style="light",
+    tooltip={"text": "Capacity: {total_capacity_mw} MW\nPipeline: {pipeline_mw} MW\nProjects: {project_count}"},
+)
+displayHTML(deck.to_html(as_string=True, notebook_display=False))
+
+# COMMAND ----------
+
+# MAGIC %md ### Capacity by region (deck.gl `GeoJsonLayer` from custom geometry)
+# MAGIC The region boundaries are custom `GEOMETRY` polygons — exported as GeoJSON and rendered
+# MAGIC as a choropleth.
+
+# COMMAND ----------
+
+import json
+
+reg = spark.sql(f"""
+  SELECT region_name, total_capacity_mw, ST_AsGeoJSON(geom) AS geojson
+  FROM {CATALOG}.{SCHEMA}.gold_region_capacity
+""").toPandas()
+
+reg["total_capacity_mw"] = reg["total_capacity_mw"].fillna(0)
+_rmax = max(reg["total_capacity_mw"].max(), 1)
+features = []
+for _, row in reg.iterrows():
+    v = min((row["total_capacity_mw"] or 0) / _rmax, 1)
+    features.append({
+        "type": "Feature",
+        "geometry": json.loads(row["geojson"]),
+        "properties": {
+            "region": row["region_name"],
+            "capacity_mw": round(float(row["total_capacity_mw"]), 0),
+            "fill": [255, int(200 - 170 * v), int(160 - 140 * v), 170],
+        },
+    })
+fc = {"type": "FeatureCollection", "features": features}
+
+reg_layer = pdk.Layer(
+    "GeoJsonLayer", fc, get_fill_color="properties.fill",
+    get_line_color=[60, 60, 60], line_width_min_pixels=1,
+    pickable=True, stroked=True, filled=True,
+)
+deck_reg = pdk.Deck(
+    layers=[reg_layer], initial_view_state=view,
+    map_provider="carto", map_style="light",
+    tooltip={"text": "{region}\nCapacity: {capacity_mw} MW"},
+)
+displayHTML(deck_reg.to_html(as_string=True, notebook_display=False))
+
+# COMMAND ----------
+
 # MAGIC %md ## Outputs
 # MAGIC - `silver_projects_located` — every project tagged with region + LAD
 # MAGIC - `silver_proximity` — nearest operational site (metres) per project
