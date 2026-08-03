@@ -7,7 +7,6 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
 <style>
-  /* ---- Design tokens (Databricks brand: Coral / Lava / Navy / Oat) ---- */
   :root{
     --coral-500:#FF5F46; --coral-600:#F04A31; --coral-300:#FF8B77; --coral-100:#FFD9D1;
     --coral-050:#FFEEEA; --lava-500:#FF3621; --maroon-700:#98102A;
@@ -17,7 +16,6 @@
     --green-500:#00A972; --amber-500:#FFAB00; --blue-500:#4299E0; --teal-600:#1B5162;
     --font-sans:'DM Sans',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
     --shadow-lg:0 16px 44px rgba(27,49,57,.14); --shadow-brand:0 10px 30px rgba(255,95,70,.28);
-    --ease-out:cubic-bezier(.22,.61,.36,1);
   }
   html,body{margin:0;background:#3a3a3a;font-family:var(--font-sans);color:var(--navy-800)}
   .stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
@@ -27,29 +25,36 @@
     background:var(--oat-100);color:var(--navy-800);opacity:0;visibility:hidden;pointer-events:none;
   }
   .slide[data-active]{opacity:1;visibility:visible;pointer-events:auto}
-  .pad{padding:72px;height:100%;box-sizing:border-box;position:relative;z-index:2;display:flex;flex-direction:column}
-  .eyebrow{font-size:14px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--coral-600)}
+  .pad{padding:56px 64px;height:100%;box-sizing:border-box;position:relative;z-index:2;display:flex;flex-direction:column}
+  .eyebrow{font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--coral-600)}
   h1,h2{font-family:var(--font-sans);font-weight:700;letter-spacing:-.02em;margin:0}
+  h2{font-size:38px;line-height:1.08}
   .coral{color:var(--coral-500)}
-  .foot{position:absolute;left:72px;bottom:34px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--slate-300);z-index:5}
-  .pageno{position:absolute;right:56px;bottom:34px;font-size:12px;color:var(--slate-300);z-index:5}
-  ul.blist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
-  ul.blist li{display:flex;gap:12px;align-items:flex-start;font-size:18px;line-height:1.45;font-weight:500;color:var(--navy-800)}
+  .foot{position:absolute;left:64px;bottom:26px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--slate-300);z-index:5}
+  .pageno{position:absolute;right:56px;bottom:26px;font-size:11px;color:var(--slate-300);z-index:5}
+  ul.blist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:13px}
+  ul.blist li{display:flex;gap:11px;align-items:flex-start;font-size:17px;line-height:1.42;font-weight:500;color:var(--navy-800)}
   .brick{flex:none;margin-top:3px}
-  .card{background:var(--coral-050);border-radius:28px;display:flex;flex-direction:column;gap:14px;padding:30px 30px;box-sizing:border-box}
-  .chip{width:46px;height:46px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:19px;color:#fff;flex:none}
-  .ctitle{font-weight:700;font-size:21px;color:var(--maroon-700)}
-  .notebox{background:var(--oat-200);border-radius:16px;padding:16px 22px;font-size:14.5px;line-height:1.45;color:var(--navy-600)}
-  .notebox b{color:var(--coral-600)}
+  .card{background:var(--coral-050);border-radius:22px;display:flex;flex-direction:column;gap:11px;padding:22px 24px;box-sizing:border-box}
+  .ctitle{font-weight:700;font-size:18px;color:var(--maroon-700)}
+  .chip{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:17px;color:#fff;flex:none}
+  .lede{font-size:19px;line-height:1.5;color:var(--navy-600)}
+  .shot{border-radius:14px;overflow:hidden;box-shadow:var(--shadow-lg);border:1px solid var(--oat-300);background:#dfe3e6}
+  .shot img{width:100%;height:100%;object-fit:cover;display:block}
+  .cap{font-size:12.5px;color:var(--slate-500);margin-top:8px;line-height:1.35}
+  .kpill{font-size:12px;font-weight:700;padding:4px 11px;border-radius:999px;background:#eafaf1;color:#0a7a4f;display:inline-block}
+  table.g{border-collapse:collapse;width:100%;font-size:14.5px}
+  table.g td{padding:9px 10px;border-bottom:1px solid var(--oat-300);vertical-align:top;color:var(--navy-600)}
+  table.g td:first-child{font-weight:700;color:var(--navy-800);white-space:nowrap}
+  table.g tr:last-child td{border-bottom:none}
   .pill{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:15px;padding:11px 22px;border-radius:999px;background:var(--coral-500);color:#fff;box-shadow:var(--shadow-brand)}
-  /* HUD */
   .hud{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;
     background:rgba(14,33,41,.86);color:#fff;border-radius:999px;padding:6px 8px;font-size:13px;z-index:9999;
     opacity:0;transition:opacity .25s ease;font-variant-numeric:tabular-nums;user-select:none}
   .hud[data-show]{opacity:1}
   .hud button{appearance:none;border:0;background:transparent;color:#fff;cursor:pointer;height:26px;min-width:26px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:14px}
   .hud button:hover{background:rgba(255,255,255,.15)}
-  .hud .count{padding:0 10px;font-weight:600;min-width:52px;text-align:center}
+  .hud .count{padding:0 10px;font-weight:600;min-width:58px;text-align:center}
   @media print{
     html,body{background:#fff}
     .stage{position:static;overflow:visible}
@@ -66,38 +71,29 @@
 
   <!-- 01 · COVER -->
   <section class="slide" data-active data-label="Cover">
-    <div style="position:absolute;right:60px;top:96px;bottom:96px;width:520px;background:var(--coral-500);border-radius:40px;overflow:hidden">
-      <!-- decorative hex mesh motif -->
-      <svg viewBox="0 0 520 528" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%;opacity:.22">
-        <defs><pattern id="hex" width="60" height="52" patternUnits="userSpaceOnUse" patternTransform="scale(1.6)">
-          <path d="M15 0 L45 0 L60 26 L45 52 L15 52 L0 26 Z" fill="none" stroke="#fff" stroke-width="1.4"/>
-        </pattern></defs>
-        <rect width="520" height="528" fill="url(#hex)"/>
-      </svg>
-      <div style="position:absolute;left:40px;bottom:40px;right:40px;color:#fff">
-        <div style="font-size:13px;letter-spacing:.14em;text-transform:uppercase;opacity:.85;font-weight:600">Vector · Raster · H3 · AI/BI · Genie · Apps</div>
-      </div>
+    <div style="position:absolute;right:56px;top:80px;bottom:80px;width:500px;border-radius:34px;overflow:hidden;box-shadow:var(--shadow-lg)">
+      <img src="screenshots/05_suitability.png" style="width:100%;height:100%;object-fit:cover" alt="Site-suitability H3 map of Great Britain"/>
     </div>
-    <div style="position:absolute;left:64px;top:150px;width:640px;background:#fff;border-radius:36px;box-shadow:0 24px 60px rgba(27,49,57,.16);padding:52px 56px;box-sizing:border-box;z-index:2;display:flex;flex-direction:column;gap:22px">
+    <div style="position:absolute;left:60px;top:150px;width:640px;background:#fff;border-radius:32px;box-shadow:0 24px 60px rgba(27,49,57,.16);padding:46px 50px;box-sizing:border-box;z-index:2;display:flex;flex-direction:column;gap:20px">
       <div class="eyebrow">Art of the Possible</div>
-      <h1 style="font-size:50px;line-height:1.06">Spatial energy planning, <span class="coral">done natively on Databricks</span></h1>
-      <p style="font-size:18px;line-height:1.5;color:var(--slate-500);margin:0;max-width:52ch">Process vector &amp; raster, visualise custom-geometry maps, answer questions in plain English — and act on them, on one governed copy of the data.</p>
-      <div style="display:flex;align-items:center;gap:14px;margin-top:2px">
-        <span style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--slate-500);font-weight:600">Built on 100% public data</span>
-      </div>
+      <h1 style="font-size:46px;line-height:1.07">Spatial energy planning, <span class="coral">done natively on Databricks</span></h1>
+      <p class="lede" style="font-size:17px">Process vector &amp; raster, visualise custom-geometry maps, answer questions in plain English — and act on them, on one governed copy of the data.</p>
+      <div style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--slate-500);font-weight:600">Real UK open data · deployable as a bundle</div>
     </div>
   </section>
 
-  <!-- 02 · PROBLEM -->
-  <section class="slide" data-label="The problem">
-    <div class="pad" style="gap:26px">
-      <div><div class="eyebrow" style="margin-bottom:12px">The problem</div>
-        <h2 style="font-size:44px">Spatial insight is trapped — and duplicated</h2></div>
-      <ul class="blist" style="font-size:19px;gap:20px">
-        <li><svg class="brick" width="20" height="20" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="#FF5F46" opacity=".55"/><path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" stroke="#FF5F46" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span>Authoritative data lives on the platform; a <b>copy</b> is exported to a GIS store on a schedule — latency, drift, "which version is right?"</span></li>
-        <li><svg class="brick" width="20" height="20" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="#2272B4" opacity=".55"/><path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" stroke="#2272B4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span>Everyday spatial work — hex aggregation, suitability, proximity — is sent to a <b>desktop/enterprise GIS</b>: slow at scale, hard to govern, closed to the wider business</span></li>
-        <li><svg class="brick" width="20" height="20" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="#FFAB00" opacity=".55"/><path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" stroke="#FFAB00" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span>A <b>middleware tax</b> — an ETL/mediation tool inserted purely to move &amp; transform spatial data</span></li>
-        <li><svg class="brick" width="20" height="20" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="#00A972" opacity=".55"/><path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" stroke="#00A972" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span>Business users who just need "the number for my region" wait on an analyst or a 400-page PDF</span></li>
+  <!-- 02 · THE PROBLEM -->
+  <section class="slide" data-label="Problem">
+    <div class="pad" style="gap:22px">
+      <div><div class="eyebrow" style="margin-bottom:10px">The problem</div>
+        <h2>Spatial insight is trapped — and duplicated</h2></div>
+      <p class="lede" style="max-width:82ch">Planning teams typically split spatial work across a data platform and a separate GIS
+      stack. That split creates four recurring costs:</p>
+      <ul class="blist" style="font-size:17px;gap:16px;margin-top:2px">
+        <li><svg class="brick" width="18" height="18" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="#FF5F46" opacity=".55"/><path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" stroke="#FF5F46" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span><b>Two copies of the truth.</b> Authoritative data lives on the platform; a copy is exported to a GIS store on a schedule — latency, drift, "which version is right?"</span></li>
+        <li><svg class="brick" width="18" height="18" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="#2272B4" opacity=".55"/><path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" stroke="#2272B4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span><b>Spatial work trapped in specialist tools.</b> Hex aggregation, suitability, proximity — sent to a GIS desktop/server: slow at scale, hard to govern, closed to the wider business.</span></li>
+        <li><svg class="brick" width="18" height="18" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="#FFAB00" opacity=".55"/><path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" stroke="#FFAB00" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span><b>A middleware tax.</b> An ETL / mediation tool inserted purely to move &amp; transform spatial data between the two — another component to run, secure and pay for.</span></li>
+        <li><svg class="brick" width="18" height="18" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="#00A972" opacity=".55"/><path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" stroke="#00A972" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span><b>Insight bottlenecks.</b> A business user who just needs "the number for my region" waits on a GIS analyst — or a 400-page PDF.</span></li>
       </ul>
     </div>
     <div class="foot">Spatial Energy Planning on Databricks</div><div class="pageno">02</div>
@@ -105,111 +101,299 @@
 
   <!-- 03 · THE IDEA -->
   <section class="slide" data-label="Shift left">
-    <div class="pad" style="gap:24px">
-      <div><div class="eyebrow" style="margin-bottom:12px">The idea</div>
-        <h2 style="font-size:44px">Shift the boundary <span class="coral">left</span></h2>
-        <p style="font-size:18px;color:var(--slate-500);margin:12px 0 0;max-width:74ch">Keep specialist GIS for what it's genuinely best at. Move the everyday 80% of spatial processing and visualisation onto the platform — governed, fast, open to everyone.</p></div>
-      <div style="display:flex;gap:24px;flex:1">
+    <div class="pad" style="gap:18px">
+      <div><div class="eyebrow" style="margin-bottom:10px">The idea</div>
+        <h2>Shift the boundary <span class="coral">left</span></h2>
+        <p class="lede" style="margin-top:10px;max-width:80ch">Keep specialist GIS for what it's genuinely best at. Move the everyday 80% of spatial
+        processing and visualisation onto the platform — governed, fast, open to everyone.</p></div>
+      <div style="display:flex;gap:22px;flex:1;margin-top:4px">
         <div class="card" style="flex:1;background:var(--oat-200)">
           <div class="ctitle" style="color:var(--navy-800)">Leave to specialist GIS</div>
-          <ul class="blist" style="font-size:16px;gap:12px">
+          <ul class="blist" style="font-size:15.5px;gap:11px">
             <li><span style="color:var(--slate-500)">•</span> Advanced cartography &amp; map production</li>
             <li><span style="color:var(--slate-500)">•</span> Network tracing / utility topology</li>
             <li><span style="color:var(--slate-500)">•</span> Field data collection &amp; editing</li>
             <li><span style="color:var(--slate-500)">•</span> Analyst-driven bespoke workflows</li>
           </ul>
         </div>
-        <div class="card" style="flex:1.15">
+        <div class="card" style="flex:1.12">
           <div class="ctitle">Do on the platform</div>
-          <ul class="blist" style="font-size:16px;gap:12px">
-            <li><svg class="brick" width="17" height="17" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="#FF5F46" opacity=".55"/><path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" stroke="#FF5F46" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg> Spatial joins, proximity, buffers</li>
-            <li><svg class="brick" width="17" height="17" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="#FF5F46" opacity=".55"/><path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" stroke="#FF5F46" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg> H3 hex-mesh aggregation at scale</li>
-            <li><svg class="brick" width="17" height="17" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="#FF5F46" opacity=".55"/><path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" stroke="#FF5F46" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg> Raster + multi-criteria suitability</li>
-            <li><svg class="brick" width="17" height="17" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="#FF5F46" opacity=".55"/><path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" stroke="#FF5F46" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg> Choropleth maps, NL Q&amp;A, apps</li>
+          <ul class="blist" style="font-size:15.5px;gap:11px">
+            <li><svg class="brick" width="16" height="16" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="#FF5F46" opacity=".55"/><path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" stroke="#FF5F46" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg> Spatial joins, proximity, buffers</li>
+            <li><svg class="brick" width="16" height="16" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="#FF5F46" opacity=".55"/><path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" stroke="#FF5F46" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg> H3 hex-mesh aggregation at scale</li>
+            <li><svg class="brick" width="16" height="16" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="#FF5F46" opacity=".55"/><path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" stroke="#FF5F46" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg> Raster + multi-criteria suitability</li>
+            <li><svg class="brick" width="16" height="16" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="#FF5F46" opacity=".55"/><path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" stroke="#FF5F46" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg> Choropleth maps, NL Q&amp;A, apps</li>
           </ul>
         </div>
       </div>
+      <p class="cap" style="font-size:13.5px">This is a boundary shift, not a rip-and-replace. Publishing platform data to Esri stays easy —
+      live, no-copy connectors (ArcGIS Custom Data Feed / Koop) mean no export-and-sync pipeline to maintain.</p>
     </div>
     <div class="foot">Spatial Energy Planning on Databricks</div><div class="pageno">03</div>
   </section>
 
   <!-- 04 · DEMO FLOW -->
-  <section class="slide" data-label="Demo flow">
-    <div class="pad" style="gap:22px">
-      <div><div class="eyebrow" style="margin-bottom:12px">What we'll show</div>
-        <h2 style="font-size:40px">One bundle · five capabilities · one governed dataset</h2></div>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:18px;flex:1">
-        <div class="card" style="gap:8px"><div class="chip" style="background:var(--coral-500)">01</div><div class="ctitle" style="font-size:18px">Ingest → UC</div><div style="font-size:14.5px;color:var(--navy-600);line-height:1.45">REPD projects, ONS boundaries, wind raster — built by the job, reproducible anywhere.</div></div>
-        <div class="card" style="gap:8px"><div class="chip" style="background:var(--lava-500)">02</div><div class="ctitle" style="font-size:18px">Vector · ST_ + H3</div><div style="font-size:14.5px;color:var(--navy-600);line-height:1.45">Spatial joins, proximity, hex aggregation — the GIS 80%, as governed SQL.</div></div>
-        <div class="card" style="gap:8px"><div class="chip" style="background:var(--teal-600)">03</div><div class="ctitle" style="font-size:18px">Raster · geobrix</div><div style="font-size:14.5px;color:var(--navy-600);line-height:1.45">Wind resource onto the same H3 mesh — no desktop raster tools.</div></div>
-        <div class="card" style="gap:8px"><div class="chip" style="background:var(--green-500)">04</div><div class="ctitle" style="font-size:18px">Score suitability</div><div style="font-size:14.5px;color:var(--navy-600);line-height:1.45">Resource + grid + headroom → a transparent, weighted score per hexagon.</div></div>
-        <div class="card" style="gap:8px"><div class="chip" style="background:var(--blue-500)">05</div><div class="ctitle" style="font-size:18px">Visualise + ask</div><div style="font-size:14.5px;color:var(--navy-600);line-height:1.45">Custom-geometry choropleths &amp; plain-English Genie Q&amp;A — no third-party map tool.</div></div>
-        <div class="card" style="gap:8px"><div class="chip" style="background:var(--amber-500)">06</div><div class="ctitle" style="font-size:18px">Act · the app</div><div style="font-size:14.5px;color:var(--navy-600);line-height:1.45">Tune weights live, re-rank, save a shortlist back — analyse &amp; action in one place.</div></div>
+  <section class="slide" data-label="Flow">
+    <div class="pad" style="gap:18px">
+      <div><div class="eyebrow" style="margin-bottom:10px">What we'll show</div>
+        <h2>One bundle · five capabilities · one governed dataset</h2></div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;flex:1">
+        <div class="card" style="gap:7px"><div class="chip" style="background:var(--coral-500)">01</div><div class="ctitle" style="font-size:16px">Ingest → UC</div><div style="font-size:13.5px;color:var(--navy-600);line-height:1.42">Real UK data — REPD projects, ONS boundaries, a wind raster — built by the job, reproducible anywhere.</div></div>
+        <div class="card" style="gap:7px"><div class="chip" style="background:var(--lava-500)">02</div><div class="ctitle" style="font-size:16px">Vector · ST_ + H3</div><div style="font-size:13.5px;color:var(--navy-600);line-height:1.42">Spatial joins, proximity, hex aggregation — the GIS 80%, as governed SQL.</div></div>
+        <div class="card" style="gap:7px"><div class="chip" style="background:var(--teal-600)">03</div><div class="ctitle" style="font-size:16px">Raster · geobrix</div><div style="font-size:13.5px;color:var(--navy-600);line-height:1.42">Wind resource onto the same H3 mesh — no desktop raster tools.</div></div>
+        <div class="card" style="gap:7px"><div class="chip" style="background:var(--green-500)">04</div><div class="ctitle" style="font-size:16px">Score suitability</div><div style="font-size:13.5px;color:var(--navy-600);line-height:1.42">Resource + grid + headroom → a transparent, weighted score per hexagon.</div></div>
+        <div class="card" style="gap:7px"><div class="chip" style="background:var(--blue-500)">05</div><div class="ctitle" style="font-size:16px">Visualise + ask</div><div style="font-size:13.5px;color:var(--navy-600);line-height:1.42">Custom-geometry choropleths &amp; plain-English Genie Q&amp;A — no third-party map tool.</div></div>
+        <div class="card" style="gap:7px"><div class="chip" style="background:var(--amber-500)">06</div><div class="ctitle" style="font-size:16px">Act · the app</div><div style="font-size:13.5px;color:var(--navy-600);line-height:1.42">Tune weights live, re-rank, save a shortlist back — analyse &amp; action in one place.</div></div>
       </div>
+      <p class="cap" style="font-size:13.5px">Everything below runs on serverless, governed by Unity Catalog, and renders as a map <b>inside the notebook</b> — no export step.</p>
     </div>
     <div class="foot">Spatial Energy Planning on Databricks</div><div class="pageno">04</div>
   </section>
 
-  <!-- 05 · THE WEDGE -->
-  <section class="slide" data-label="Hex in seconds">
-    <div class="pad" style="gap:24px">
-      <div class="eyebrow" style="margin-bottom:4px">The moment that lands</div>
-      <div style="display:grid;grid-template-columns:1.15fr .85fr;gap:34px;align-items:center;flex:1">
-        <div>
-          <h2 style="font-size:42px">Hexagonal aggregation, <span class="coral">in seconds</span></h2>
-          <p style="font-size:18.5px;line-height:1.5;color:var(--navy-600);margin-top:16px">The hex-mesh aggregation that can crawl on the desktop for a whole country is a <b>GROUP BY over a generated H3 column</b> here — with Liquid Clustering on the cell id so maps and drill-downs skip straight to the data they need.</p>
-        </div>
-        <div class="card">
-          <div class="ctitle">Same grid, one join</div>
-          <p style="font-size:15.5px;color:var(--navy-600);line-height:1.5;margin:0">Raster and vector both reduce to the <b>same H3 cells</b>, so resource ↔ capacity ↔ constraints join on a single key — the thing that's genuinely painful across two systems.</p>
-          <div style="margin-top:10px"><span style="font-size:44px;font-weight:800;color:var(--coral-500);letter-spacing:-.02em">17×</span><div style="font-size:14px;color:var(--slate-500)">faster spatial joins, auto-indexed, out of the box</div></div>
-        </div>
+  <!-- 05 · DATA FOUNDATION -->
+  <section class="slide" data-label="Data">
+    <div class="pad" style="gap:16px">
+      <div><div class="eyebrow" style="margin-bottom:10px">The data foundation</div>
+        <h2>Real, recognisable, 100% public UK data</h2></div>
+      <table class="g">
+        <tr><td>REPD</td><td>Renewable Energy Planning Database (DESNZ) — ~14k utility-scale renewable &amp; storage projects: location (British National Grid), technology, capacity, planning status.</td><td style="color:var(--maroon-700);font-weight:700;white-space:nowrap">"where is generation being built"</td></tr>
+        <tr><td>ONS Regions &amp; LADs</td><td>Official region (9) and Local Authority District (~360) boundaries as <code>GEOMETRY</code> polygons.</td><td style="color:var(--maroon-700);font-weight:700">choropleths + spatial joins</td></tr>
+        <tr><td>Global Wind Atlas</td><td>Modelled mean wind speed at 100 m hub height for GB (GeoTIFF raster).</td><td style="color:var(--maroon-700);font-weight:700">the resource layer for siting</td></tr>
+      </table>
+      <div class="card" style="background:var(--oat-200);margin-top:2px">
+        <div style="font-size:14.5px;color:var(--navy-600);line-height:1.5"><b>Nothing is pre-baked.</b> The job downloads each source and builds every table, so any workspace
+        that deploys the bundle reproduces the identical demo. Coordinates arrive in British National Grid (EPSG:27700)
+        and are reprojected with <code>ST_Transform</code> — the platform speaks your coordinate systems.
+        Swap in your own asset registers, network models or constraint layers — the patterns are identical.</div>
       </div>
     </div>
     <div class="foot">Spatial Energy Planning on Databricks</div><div class="pageno">05</div>
   </section>
 
-  <!-- 06 · CAPABILITIES -->
-  <section class="slide" data-label="Capabilities">
-    <div class="pad" style="gap:18px">
-      <div><div class="eyebrow" style="margin-bottom:12px">Under the hood</div>
-        <h2 style="font-size:40px">The platform capabilities on show</h2></div>
-      <div style="display:flex;flex-direction:column;gap:0">
-        <div style="display:flex;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--oat-300)"><span style="font-weight:700;color:var(--navy-800);min-width:320px;font-size:16.5px">Spatial SQL &amp; GEOMETRY types <span style="font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#eafaf1;color:#0a7a4f;margin-left:6px">GA · DBR 18</span></span><span style="color:var(--navy-600);font-size:15.5px">80+ ST_ functions; spatial joins auto-indexed</span></div>
-        <div style="display:flex;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--oat-300)"><span style="font-weight:700;color:var(--navy-800);min-width:320px;font-size:16.5px">H3 hexagonal indexing</span><span style="color:var(--navy-600);font-size:15.5px">39 built-in functions, no install</span></div>
-        <div style="display:flex;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--oat-300)"><span style="font-weight:700;color:var(--navy-800);min-width:320px;font-size:16.5px">Raster — geobrix</span><span style="color:var(--navy-600);font-size:15.5px">Databricks Labs; lightweight tier on serverless</span></div>
-        <div style="display:flex;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--oat-300)"><span style="font-weight:700;color:var(--navy-800);min-width:320px;font-size:16.5px">Unity Catalog</span><span style="color:var(--navy-600);font-size:15.5px">Lineage, permissions &amp; audit across every asset</span></div>
-        <div style="display:flex;align-items:center;gap:16px;padding:14px 0;border-bottom:1px solid var(--oat-300)"><span style="font-weight:700;color:var(--navy-800);min-width:320px;font-size:16.5px">AI/BI Maps &amp; Genie</span><span style="color:var(--navy-600);font-size:15.5px">Custom-geometry choropleths + natural-language Q&amp;A</span></div>
-        <div style="display:flex;align-items:center;gap:16px;padding:14px 0"><span style="font-weight:700;color:var(--navy-800);min-width:320px;font-size:16.5px">Databricks Apps</span><span style="color:var(--navy-600);font-size:15.5px">Interactive analysis + governed writeback</span></div>
+  <!-- 06 · VECTOR — POINTS -->
+  <section class="slide" data-label="Vector points">
+    <div class="pad" style="gap:16px;flex-direction:row">
+      <div style="flex:1.05;display:flex;flex-direction:column;gap:14px;padding-right:8px">
+        <div><div class="eyebrow" style="margin-bottom:10px">02 · Vector spatial</div>
+          <h2>Native spatial SQL — no GIS desktop</h2></div>
+        <ul class="blist" style="font-size:16px;gap:12px">
+          <li><svg class="brick" width="16" height="16" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="#FF5F46" opacity=".55"/><path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" stroke="#FF5F46" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><b>Spatial join</b> — tag every project with its region &amp; local authority (<code>ST_Contains</code>), auto-indexed.</li>
+          <li><svg class="brick" width="16" height="16" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="#FF5F46" opacity=".55"/><path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" stroke="#FF5F46" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><b>Proximity</b> — nearest operational site in metres via British National Grid geometry.</li>
+          <li><svg class="brick" width="16" height="16" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="#FF5F46" opacity=".55"/><path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" stroke="#FF5F46" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><b>Renders inline</b> — the 14k projects, as a live map in the notebook.</li>
+        </ul>
+        <div><span class="kpill">GA in DBR 18 · 80+ ST_ functions</span></div>
+      </div>
+      <div style="flex:1.25;display:flex;flex-direction:column;justify-content:center">
+        <div class="shot" style="height:470px"><img src="screenshots/01_projects_points.png" alt="GB renewable projects point map"/></div>
+        <div class="cap">14,289 REPD projects, coloured by technology (amber solar, green onshore wind, blue offshore, red battery), sized by capacity. Plotly, inline in the notebook.</div>
       </div>
     </div>
     <div class="foot">Spatial Energy Planning on Databricks</div><div class="pageno">06</div>
   </section>
 
-  <!-- 07 · CLOSE -->
-  <section class="slide" data-label="Takeaway">
-    <div style="position:absolute;right:0;top:0;bottom:0;width:44%;background:var(--navy-800);overflow:hidden">
-      <svg viewBox="0 0 560 720" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0;width:100%;height:100%;opacity:.16">
-        <defs><pattern id="hex2" width="60" height="52" patternUnits="userSpaceOnUse" patternTransform="scale(1.8)"><path d="M15 0 L45 0 L60 26 L45 52 L15 52 L0 26 Z" fill="none" stroke="#FF5F46" stroke-width="1.6"/></pattern></defs>
-        <rect width="560" height="720" fill="url(#hex2)"/>
-      </svg>
-      <div style="position:absolute;left:48px;right:48px;bottom:56px;color:#fff">
-        <div style="font-size:15px;line-height:1.55;color:#cdd8dc">Publishing to Esri? Live, no-copy connectors (ArcGIS Custom Data Feed / Koop) mean no export-and-sync pipeline to maintain.</div>
+  <!-- 07 · THE HEX WEDGE -->
+  <section class="slide" data-label="H3 hex">
+    <div class="pad" style="gap:16px;flex-direction:row">
+      <div style="flex:1.05;display:flex;flex-direction:column;gap:14px;padding-right:8px">
+        <div><div class="eyebrow" style="margin-bottom:10px">The moment that lands</div>
+          <h2>Hexagonal aggregation, <span class="coral">in seconds</span></h2></div>
+        <p class="lede" style="font-size:16.5px">The hex-mesh aggregation that can crawl on the GIS desktop for a whole country is a
+        <b>GROUP BY over a generated H3 column</b> here — with Liquid Clustering on the cell id so map
+        and drill-down queries skip straight to the data they need.</p>
+        <div style="display:flex;align-items:baseline;gap:12px;margin-top:2px">
+          <span style="font-size:44px;font-weight:800;color:var(--coral-500);letter-spacing:-.02em">17×</span>
+          <span style="font-size:14px;color:var(--slate-500)">faster spatial joins,<br/>auto-indexed, out of the box</span>
+        </div>
+        <div class="card" style="background:var(--oat-200);padding:16px 18px"><div style="font-size:13.5px;color:var(--navy-600);line-height:1.45">Raster and vector both reduce to the <b>same H3 cells</b> — so resource ↔ capacity ↔ constraints join on a single key. That's the part that's genuinely painful across two systems.</div></div>
+      </div>
+      <div style="flex:1.25;display:flex;flex-direction:column;justify-content:center">
+        <div class="shot" style="height:470px"><img src="screenshots/02_h3_capacity.png" alt="H3 capacity hex mesh"/></div>
+        <div class="cap">Installed + pipeline capacity aggregated to a 4,185-cell H3 mesh across GB. deck.gl renders the hexes straight from the <code>h3_id</code>.</div>
       </div>
     </div>
-    <div class="pad" style="width:60%;gap:22px;justify-content:center">
-      <div class="eyebrow" style="margin-bottom:2px">The takeaway</div>
-      <h2 style="font-size:46px;line-height:1.08">Single source of truth,<br/><span class="coral">spatially enabled</span></h2>
-      <p style="font-size:18.5px;line-height:1.5;color:var(--navy-600);max-width:52ch">Proximity, suitability, hex aggregation, choropleths, natural-language Q&amp;A, an interactive planning app — all on one governed copy of the data. Your GIS specialists keep the advanced last mile; they're no longer the bottleneck for everything else.</p>
-      <div><span class="pill">Let's build it on your data</span></div>
+    <div class="foot">Spatial Energy Planning on Databricks</div><div class="pageno">07</div>
+  </section>
+
+  <!-- 08 · RASTER -->
+  <section class="slide" data-label="Raster">
+    <div class="pad" style="gap:16px;flex-direction:row">
+      <div style="flex:1.05;display:flex;flex-direction:column;gap:14px;padding-right:8px">
+        <div><div class="eyebrow" style="margin-bottom:10px">03 · Raster on the lakehouse</div>
+          <h2>Raster is not a reason to leave</h2></div>
+        <p class="lede" style="font-size:16.5px">The "surely raster needs specialist software?" myth. We read a wind-speed-at-100 m GeoTIFF
+        with <b>geobrix</b> (Databricks Labs, successor to Mosaic) — lightweight tier, on serverless, no GDAL install —
+        and tessellate it onto the same H3 mesh.</p>
+        <ul class="blist" style="font-size:15.5px;gap:11px">
+          <li><svg class="brick" width="16" height="16" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="#FF5F46" opacity=".55"/><path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" stroke="#FF5F46" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg> Reproject (<code>rst_transform</code>) → H3 tessellate → per-cell mean, all in-notebook.</li>
+          <li><svg class="brick" width="16" height="16" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="#FF5F46" opacity=".55"/><path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" stroke="#FF5F46" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg> Resource now lives on the same hexagons as the capacity data.</li>
+        </ul>
+      </div>
+      <div style="flex:1.25;display:flex;flex-direction:column;justify-content:center">
+        <div class="shot" style="height:470px"><img src="screenshots/04_h3_wind.png" alt="Wind resource on H3 mesh"/></div>
+        <div class="cap">Mean wind speed at 100 m, tessellated to H3 — highest offshore and over upland terrain. The full raster extent (incl. sea) is clipped to land for onshore siting.</div>
+      </div>
     </div>
-    <div class="foot">Databricks · Field Engineering</div><div class="pageno">07</div>
+    <div class="foot">Spatial Energy Planning on Databricks</div><div class="pageno">08</div>
+  </section>
+
+  <!-- 09 · SUITABILITY -->
+  <section class="slide" data-label="Suitability">
+    <div class="pad" style="gap:16px;flex-direction:row">
+      <div style="flex:1.05;display:flex;flex-direction:column;gap:14px;padding-right:8px">
+        <div><div class="eyebrow" style="margin-bottom:10px">04 · Multi-criteria suitability</div>
+          <h2>Where should the next wind go?</h2></div>
+        <p class="lede" style="font-size:16.5px">A flagship GIS workflow — multi-criteria site suitability — as <b>explainable SQL</b>. For every
+        H3 cell we combine three transparent, normalised sub-scores into a 0–100 total:</p>
+        <ul class="blist" style="font-size:15.5px;gap:11px">
+          <li><svg class="brick" width="16" height="16" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="#00A972" opacity=".7"/></svg><b>Resource</b> — mean wind speed (from the raster)</li>
+          <li><svg class="brick" width="16" height="16" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="#2272B4" opacity=".7"/></svg><b>Grid proximity</b> — nearby existing operational capacity</li>
+          <li><svg class="brick" width="16" height="16" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="#FFAB00" opacity=".7"/></svg><b>Headroom</b> — inverse of existing pipeline saturation</li>
+        </ul>
+        <p class="cap" style="font-size:13.5px">Nothing is a black box — every component is visible, and the weights are parameters. Which is exactly what the app makes interactive.</p>
+      </div>
+      <div style="flex:1.25;display:flex;flex-direction:column;justify-content:center">
+        <div class="shot" style="height:470px"><img src="screenshots/05_suitability.png" alt="Site suitability H3 map"/></div>
+        <div class="cap">8,386 onshore H3 cells scored 0–100. Amber-yellow hotspots (Highlands, Pennines) = high wind near grid with headroom.</div>
+      </div>
+    </div>
+    <div class="foot">Spatial Energy Planning on Databricks</div><div class="pageno">09</div>
+  </section>
+
+  <!-- 10 · AI/BI DASHBOARD -->
+  <section class="slide" data-label="Dashboard">
+    <div class="pad" style="gap:16px;flex-direction:row">
+      <div style="flex:1.05;display:flex;flex-direction:column;gap:14px;padding-right:8px">
+        <div><div class="eyebrow" style="margin-bottom:10px">05 · Visualise</div>
+          <h2>Custom-geometry maps, native in AI/BI</h2></div>
+        <p class="lede" style="font-size:16.5px">The AI/BI dashboard renders <b>choropleths straight from <code>GEOMETRY</code> columns</b> — region
+        boundaries, the H3 hex mesh, and the suitability surface. No third-party mapping tool, no export.</p>
+        <ul class="blist" style="font-size:15.5px;gap:11px">
+          <li><svg class="brick" width="16" height="16" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="#FF5F46" opacity=".55"/><path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" stroke="#FF5F46" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg> Region → "Custom geometry" → a <code>GEOMETRY</code> column. That's the whole setup.</li>
+          <li><svg class="brick" width="16" height="16" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z" fill="#FF5F46" opacity=".55"/><path d="M3 13l9 5 9-5M3 17.5l9 5 9-5" stroke="#FF5F46" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg> Even the hex mesh is "custom geometry" — a polygon per H3 cell.</li>
+        </ul>
+      </div>
+      <div style="flex:1.25;display:flex;flex-direction:column;justify-content:center">
+        <div class="shot" style="height:470px"><img src="screenshots/03_region_choropleth.png" alt="Region capacity choropleth"/></div>
+        <div class="cap">Installed capacity by GB region — a custom-geometry choropleth from <code>ST_AsGeoJSON</code>. Yorkshire &amp; Humber leads; London lightest.</div>
+      </div>
+    </div>
+    <div class="foot">Spatial Energy Planning on Databricks</div><div class="pageno">10</div>
+  </section>
+
+  <!-- 11 · GENIE -->
+  <section class="slide" data-label="Genie">
+    <div class="pad" style="gap:16px">
+      <div><div class="eyebrow" style="margin-bottom:10px">06 · Democratise</div>
+        <h2>Ask location questions in plain English</h2></div>
+      <p class="lede" style="max-width:84ch">A curated, <b>spatially-aware Genie space</b>: the person who just needs a number asks — and Genie
+      writes correct spatial SQL. No SQL skills, no GIS analyst, no PDF. Curated to enterprise standard —
+      rich metadata, a pre-joined spatial view, and verified example queries.</p>
+      <div style="display:flex;gap:20px;margin-top:4px">
+        <div class="card" style="flex:1">
+          <div class="ctitle" style="font-size:15px">Q &nbsp;·&nbsp; "projects within 15 km of Newcastle?"</div>
+          <div style="font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--navy-600);background:#fff;border-radius:10px;padding:12px 14px;line-height:1.5;border:1px solid var(--oat-300)">
+          SELECT count(*) FROM silver_projects_located<br/>
+          WHERE <span style="color:var(--coral-600)">ST_DWithin</span>(geom_bng,<br/>
+          &nbsp;&nbsp;<span style="color:var(--coral-600)">ST_Transform</span>(ST_Point(-1.62,54.98,4326),27700),<br/>
+          &nbsp;&nbsp;15000)</div>
+          <div class="cap" style="margin-top:2px">Proximity → British National Grid, in metres. Genie chose it.</div>
+        </div>
+        <div class="card" style="flex:1">
+          <div class="ctitle" style="font-size:15px">Q &nbsp;·&nbsp; "most suitable areas in the North East?"</div>
+          <div style="font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--navy-600);background:#fff;border-radius:10px;padding:12px 14px;line-height:1.5;border:1px solid var(--oat-300)">
+          SELECT h3_id, suitability_score, wind_speed_100m<br/>
+          FROM <span style="color:var(--coral-600)">gold_cell_planning</span><br/>
+          WHERE region_name = 'North East'<br/>
+          ORDER BY suitability_score DESC</div>
+          <div class="cap" style="margin-top:2px">Region → the pre-joined spatially-aware view.</div>
+        </div>
+      </div>
+      <p class="cap" style="font-size:13.5px">Both verified live via the Conversation API — Genie follows the curated join rules instead of string-matching place names.</p>
+    </div>
+    <div class="foot">Spatial Energy Planning on Databricks</div><div class="pageno">11</div>
+  </section>
+
+  <!-- 12 · THE APP -->
+  <section class="slide" data-label="App">
+    <div class="pad" style="gap:18px">
+      <div><div class="eyebrow" style="margin-bottom:10px">The wow · Databricks App</div>
+        <h2>Analyse <span class="coral">and act</span> — in one governed place</h2></div>
+      <p class="lede" style="max-width:84ch">An interactive site-suitability explorer with a live H3 map. The planner decides what "good" means —
+      the analysis re-runs on the governed data in real time.</p>
+      <div class="arrowrow" style="display:flex;gap:14px;margin-top:4px">
+        <div class="card" style="flex:1;gap:8px"><div class="chip" style="background:var(--coral-500)">1</div><div class="ctitle" style="font-size:16px">Tune</div><div style="font-size:14px;color:var(--navy-600);line-height:1.42">Move the weight sliders — resource vs. grid vs. headroom.</div></div>
+        <div class="card" style="flex:1;gap:8px"><div class="chip" style="background:var(--lava-500)">2</div><div class="ctitle" style="font-size:16px">Re-rank</div><div style="font-size:14px;color:var(--navy-600);line-height:1.42">The hex mesh re-scores and re-colours live, on the governed table.</div></div>
+        <div class="card" style="flex:1;gap:8px"><div class="chip" style="background:var(--green-500)">3</div><div class="ctitle" style="font-size:16px">Write back</div><div style="font-size:14px;color:var(--navy-600);line-height:1.42">Save a shortlist to a UC table — the analyse-and-action loop closed.</div></div>
+      </div>
+      <div class="card" style="background:var(--oat-200);margin-top:2px"><div style="font-size:14px;color:var(--navy-600);line-height:1.5">The shortlist is now a governed table your team — or your GIS platform, via a live connector — can pick up.
+      Your editor tunes in the app; your data engineer queries the same row in SQL; the map, the dashboard and Genie all read it. One source of truth.</div></div>
+    </div>
+    <div class="foot">Spatial Energy Planning on Databricks</div><div class="pageno">12</div>
+  </section>
+
+  <!-- 13 · CAPABILITIES -->
+  <section class="slide" data-label="Capabilities">
+    <div class="pad" style="gap:14px">
+      <div><div class="eyebrow" style="margin-bottom:8px">Under the hood</div>
+        <h2>The platform capabilities on show</h2></div>
+      <table class="g" style="font-size:14px">
+        <tr><td>Spatial SQL &amp; GEOMETRY <span class="kpill" style="font-size:10.5px">GA · DBR 18</span></td><td>80+ ST_ functions; spatial joins auto-indexed (~17× faster). Vector work that used to need a GIS engine.</td></tr>
+        <tr><td>H3 hexagonal indexing</td><td>39 built-in functions, no install — aggregation, tessellation, the shared key across layers.</td></tr>
+        <tr><td>Raster — geobrix</td><td>Databricks Labs library, lightweight tier on serverless — raster on the lakehouse, no GDAL install.</td></tr>
+        <tr><td>Unity Catalog</td><td>Governed catalog / schema / Volumes; lineage, permissions &amp; audit across every asset. The single security boundary.</td></tr>
+        <tr><td>Liquid Clustering</td><td>On the H3 id — data skipping for map viewport / drill-down queries.</td></tr>
+        <tr><td>AI/BI Maps &amp; Genie</td><td>Custom-geometry choropleths from GEOMETRY columns; natural-language spatial Q&amp;A.</td></tr>
+        <tr><td>Databricks Apps</td><td>Interactive analysis + governed writeback, deployed with the same bundle.</td></tr>
+      </table>
+    </div>
+    <div class="foot">Spatial Energy Planning on Databricks</div><div class="pageno">13</div>
+  </section>
+
+  <!-- 14 · WHERE GIS/FME FIT -->
+  <section class="slide" data-label="Positioning">
+    <div class="pad" style="gap:16px">
+      <div><div class="eyebrow" style="margin-bottom:10px">Honest positioning</div>
+        <h2>So where do GIS and the mediation tool fit?</h2></div>
+      <div style="display:flex;gap:20px;flex:1;margin-top:2px">
+        <div class="card" style="flex:1;background:var(--oat-200)">
+          <div class="ctitle" style="color:var(--navy-800)">Specialist GIS — keep it</div>
+          <div style="font-size:14.5px;color:var(--navy-600);line-height:1.5">For advanced cartography, network tracing, field collection and analyst workflows. Publish platform
+          data to it live with <b>ArcGIS Custom Data Feed / Koop</b> — no export-and-sync pipeline.</div>
+        </div>
+        <div class="card" style="flex:1">
+          <div class="ctitle">The mediation / ETL tool — question it</div>
+          <div style="font-size:14.5px;color:var(--navy-600);line-height:1.5">Its <b>transform &amp; spatial-enrichment</b> role is exactly what you just saw run natively — governed,
+          with lineage, on one copy of the data. Reserve it (if at all) for genuine format/connector wrangling,
+          not as your transformation layer.</div>
+        </div>
+      </div>
+      <div class="card" style="background:var(--coral-050);margin-top:2px"><div style="font-size:15px;color:var(--maroon-700);font-weight:600;line-height:1.5">The everyday 80% — proximity, suitability, hex aggregation, choropleths, NL Q&amp;A — moves onto the
+      platform. Your GIS specialists keep the advanced last mile; they're no longer the bottleneck for everything else.</div></div>
+    </div>
+    <div class="foot">Spatial Energy Planning on Databricks</div><div class="pageno">14</div>
+  </section>
+
+  <!-- 15 · CLOSE -->
+  <section class="slide" data-label="Takeaway">
+    <div style="position:absolute;right:0;top:0;bottom:0;width:42%;overflow:hidden">
+      <img src="screenshots/02_h3_capacity.png" style="width:100%;height:100%;object-fit:cover" alt="H3 capacity map"/>
+      <div style="position:absolute;inset:0;background:linear-gradient(90deg,var(--oat-100) 0%,rgba(249,247,244,0) 30%)"></div>
+    </div>
+    <div class="pad" style="width:62%;gap:20px;justify-content:center">
+      <div class="eyebrow">The takeaway</div>
+      <h2 style="font-size:44px;line-height:1.08">Single source of truth,<br/><span class="coral">spatially enabled</span></h2>
+      <p class="lede" style="font-size:18px;max-width:50ch">Proximity, suitability, hex aggregation, choropleths, natural-language Q&amp;A, an interactive planning
+      app — all on one governed copy of the data, all shown as maps inside the notebooks.</p>
+      <div style="margin-top:4px"><span class="pill">Let's build it on your data</span></div>
+      <p class="cap" style="font-size:12.5px;max-width:52ch">Reproducible: <code>./setup.sh</code> then <code>./deploy.sh</code> stands the whole thing up — notebooks, dashboard, Genie space and app — in any workspace.</p>
+    </div>
+    <div class="foot">Databricks · Field Engineering</div><div class="pageno">15</div>
   </section>
 
 </div></div>
 
 <div class="hud" id="hud">
-  <button id="prev">‹</button><span class="count" id="count">1 / 7</span><button id="next">›</button>
+  <button id="prev">‹</button><span class="count" id="count">1 / 15</span><button id="next">›</button>
 </div>
 <script>
   const slides=[...document.querySelectorAll('.slide')]; let i=0;
