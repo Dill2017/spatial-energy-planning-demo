@@ -57,6 +57,40 @@
           {"name": "avg_suit", "expr": "avg(source.suitability_score)", "displayName": "Suitability"}
         ]
       }
+    },
+    {
+      "name": "ds_bench_long",
+      "displayName": "Clustering benchmark (long)",
+      "config": {
+        "version": "1.1",
+        "source": "gold_clustering_benchmark_long",
+        "dimensions": [
+          {"name": "query_label", "expr": "source.query_label", "displayName": "Spatial query"},
+          {"name": "layout", "expr": "source.layout", "displayName": "Data layout"},
+          {"name": "files_scanned", "expr": "source.files_scanned", "displayName": "Files scanned"}
+        ],
+        "measures": [
+          {"name": "sum_files", "expr": "sum(source.files_scanned)", "displayName": "Files scanned"}
+        ]
+      }
+    },
+    {
+      "name": "ds_bench",
+      "displayName": "Clustering benchmark",
+      "config": {
+        "version": "1.1",
+        "source": "gold_clustering_benchmark",
+        "dimensions": [
+          {"name": "query_label", "expr": "source.query_label", "displayName": "Spatial query"},
+          {"name": "unclustered_files_scanned", "expr": "source.unclustered_files_scanned", "displayName": "Unclustered files"},
+          {"name": "clustered_files_scanned", "expr": "source.clustered_files_scanned", "displayName": "Clustered files"},
+          {"name": "files_skipped_pct", "expr": "source.files_skipped_pct", "displayName": "% files skipped"},
+          {"name": "io_reduction_x", "expr": "source.io_reduction_x", "displayName": "I/O reduction (×)"}
+        ],
+        "measures": [
+          {"name": "cnt", "expr": "count(1)", "displayName": "Queries"}
+        ]
+      }
     }
   ],
   "pages": [
@@ -224,6 +258,88 @@
                 "color": {"fieldName": "avg(suitability_score)", "displayName": "Suitability", "scale": {"type": "quantitative"}},
                 "extra": [{"fieldName": "h3_id"}],
                 "region": {"regionType": "custom", "fieldName": "geo_measure(suit_boundary)"}
+              },
+              "data": {"queryName": "main_query"}
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "page_clustering",
+      "displayName": "Clustering performance",
+      "pageType": "PAGE_TYPE_CANVAS",
+      "layoutVersion": 1,
+      "layout": [
+        {
+          "position": {"x": 0, "y": 0, "width": 12, "height": 1},
+          "widget": {
+            "name": "title_bench",
+            "textbox_spec": "# Why the H3 mesh is fast: Liquid Clustering\n\"Hex aggregation and drill-down are slow\" — on the desktop the whole layer is read for every pan and click. Here the same national hex surface is stored twice: plain, and `CLUSTER BY (h3_id)`. Identical data, identical file sizing — only the layout differs. The bars show **files scanned** for the queries a map actually issues: clustering lets the engine skip the rest."
+          }
+        },
+        {
+          "position": {"x": 0, "y": 1, "width": 8, "height": 8},
+          "widget": {
+            "name": "bench_bar",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_bench_long",
+                  "fields": [
+                    {"name": "query_label", "expression": "`query_label`"},
+                    {"name": "layout", "expression": "`layout`"},
+                    {"name": "sum(files_scanned)", "expression": "SUM(`files_scanned`)"}
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {"fieldName": "query_label", "scale": {"type": "categorical"}, "displayName": "Spatial query"},
+                "y": {"fieldName": "sum(files_scanned)", "scale": {"type": "quantitative"}, "displayName": "Data files read"},
+                "color": {"fieldName": "layout", "scale": {"type": "categorical"}, "displayName": "Data layout"}
+              },
+              "frame": {"title": "Files scanned per spatial query — clustering skips the rest", "showTitle": true},
+              "data": {"queryName": "main_query"}
+            }
+          }
+        },
+        {
+          "position": {"x": 8, "y": 1, "width": 4, "height": 8},
+          "widget": {
+            "name": "bench_table",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "ds_bench",
+                  "fields": [
+                    {"name": "query_label", "expression": "`query_label`"},
+                    {"name": "unclustered_files_scanned", "expression": "`unclustered_files_scanned`"},
+                    {"name": "clustered_files_scanned", "expression": "`clustered_files_scanned`"},
+                    {"name": "files_skipped_pct", "expression": "`files_skipped_pct`"},
+                    {"name": "io_reduction_x", "expression": "`io_reduction_x`"}
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {"fieldName": "query_label", "title": "Query"},
+                  {"fieldName": "unclustered_files_scanned", "title": "Unclustered"},
+                  {"fieldName": "clustered_files_scanned", "title": "Clustered"},
+                  {"fieldName": "files_skipped_pct", "title": "% skipped"},
+                  {"fieldName": "io_reduction_x", "title": "I/O ×"}
+                ]
               },
               "data": {"queryName": "main_query"}
             }

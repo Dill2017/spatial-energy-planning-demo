@@ -69,6 +69,42 @@ aggregated, boundary geometry carried through.
 
 ---
 
+## 2b · *Why* it's fast — the clustering benchmark (4 min) — `06_clustering_benchmark`
+
+The payoff to the "hex aggregation is slow" thread. Don't just assert it's fast — **prove the
+mechanism**, live.
+
+- Build a national planning surface: **every GB hex × 5 planning horizons × 5 technologies,
+  ~5M rows**, each carrying its boundary geometry. Store it **twice** — plain, and
+  `CLUSTER BY (h3_id)`. *Identical data, identical file sizing — only the physical layout differs.*
+- Run the queries a map actually issues — **pan to a viewport, click a cell** — and count the
+  **data files scanned**:
+
+  | Query | Unclustered | Clustered by `h3_id` | I/O reduction |
+  |---|---|---|---|
+  | Cell drill-down | ~4–5 files | **1 file** | ~4–5× |
+  | Map viewport (~200 hexes) | all files | **1–2 files** | ~4–5× |
+  | Wide viewport (~1,300 hexes) | all files | ~3 files | ~1.7× |
+
+  *(Exact file counts vary run-to-run — the surface is randomised — but the clustered table
+  consistently reads a small fraction. Read the live numbers off the notebook / dashboard.)*
+
+> "On the desktop the whole layer is one file — every pan and click reads all of it. Here, one
+> `CLUSTER BY (h3_id)` co-locates hexes that are near each other, so a map query opens a handful
+> of files and **skips the rest**. Same data, same query — I'm measuring files read, not seconds,
+> so it's the mechanism, not a warm cache."
+
+- **The honest caveat, shown not hidden:** a `region_name` filter (not the clustering key) scans
+  the same files either way. *"Clustering helps the column you query on — cluster on what you
+  filter. That's the rule, and it's why we clustered on the H3 id: it's what the map filters on."*
+- This same benchmark is on the dashboard's **Clustering performance** page — the performance
+  story lands in the BI tool a planner actually uses, not just a notebook.
+
+*This is the single most resonant technical moment for a GIS audience that has waited on hex
+processing — you've answered their specific pain with a number they can reproduce.*
+
+---
+
 ## 3 · Raster on the lakehouse (5 min) — `03_raster_geobrix`
 
 The "surely raster has to live in specialist software?" myth.
