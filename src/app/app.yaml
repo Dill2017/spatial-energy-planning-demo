@@ -6,12 +6,7 @@ command:
   - "--port"
   - "8000"
 
-env:
-  # SQL warehouse the app queries (wired to the bundle's warehouse at deploy time).
-  - name: DATABRICKS_WAREHOUSE_ID
-    valueFrom: sql-warehouse
-  # Catalog/schema are injected by the bundle (see resources/app.yml).
-  - name: DEMO_CATALOG
-    value: "geo_sme_emea_catalog"
-  - name: DEMO_SCHEMA
-    value: "neso_sep"
+# NOTE: runtime environment variables (warehouse id, catalog, schema) are intentionally NOT
+# defined here. They are set by the bundle app resource (resources/app.yml → config.env) so
+# they follow the deploy-time --var values and the app is portable to any workspace. A literal
+# `value:` in this file would be uploaded verbatim and would NOT pick up your catalog/schema.

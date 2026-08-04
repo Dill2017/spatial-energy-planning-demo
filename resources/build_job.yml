@@ -64,3 +64,13 @@ resources:
           notebook_task:
             notebook_path: ../src/notebooks/05_curate_metadata.py
           environment_key: default
+
+        - task_key: clustering_benchmark
+          # Liquid Clustering on h3_id vs not — measures files-skipped for the queries a map
+          # issues (viewport pan, cell drill-down). Only needs bronze_regions, but runs last so
+          # the analytical pipeline is fully built first. Writes gold_clustering_benchmark.
+          depends_on:
+            - task_key: curate_metadata
+          notebook_task:
+            notebook_path: ../src/notebooks/06_clustering_benchmark.py
+          environment_key: default

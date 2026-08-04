@@ -16,9 +16,22 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from databricks import sql
 from databricks.sdk.core import Config
 
-CATALOG = os.getenv("DEMO_CATALOG", "geo_sme_emea_catalog")
-SCHEMA = os.getenv("DEMO_SCHEMA", "neso_sep")
+# These are injected by the bundle app resource (resources/app.yml → config.env), which is
+# driven by the deploy-time --var values. Fail loudly if they're missing rather than silently
+# defaulting to some other workspace's catalog and querying tables that don't exist.
+CATALOG = os.getenv("DEMO_CATALOG")
+SCHEMA = os.getenv("DEMO_SCHEMA")
 WAREHOUSE_ID = os.getenv("DATABRICKS_WAREHOUSE_ID")
+
+_missing = [n for n, v in
+            {"DEMO_CATALOG": CATALOG, "DEMO_SCHEMA": SCHEMA,
+             "DATABRICKS_WAREHOUSE_ID": WAREHOUSE_ID}.items() if not v]
+if _missing:
+    raise RuntimeError(
+        "Missing required environment variable(s): " + ", ".join(_missing) + ". "
+        "These are set by resources/app.yml (config.env) at deploy time — redeploy the bundle "
+        "with ./deploy.sh. Do not set them in src/app/app.yaml (they won't pick up your --var)."
+    )
 
 app = FastAPI(title="Site-Suitability Explorer")
 cfg = Config()  # picks up app SP creds + host from the Apps runtime

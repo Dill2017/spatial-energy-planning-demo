@@ -9,3 +9,17 @@ resources:
           sql_warehouse:
             id: ${var.warehouse_id}
             permission: CAN_USE
+      # All runtime env is defined HERE (not in src/app/app.yaml) so it is driven by the
+      # bundle variables and works on any workspace. A literal `value:` in app.yaml would NOT
+      # be substituted by --var and would ship the origin workspace's catalog/schema verbatim.
+      config:
+        env:
+          # Warehouse id, resolved from the resource binding above (note: bundle config uses
+          # snake_case `value_from`; app.yaml uses camelCase `valueFrom` — they are different).
+          - name: DATABRICKS_WAREHOUSE_ID
+            value_from: sql-warehouse
+          # Catalog/schema come straight from the deploy-time --var values.
+          - name: DEMO_CATALOG
+            value: ${var.catalog}
+          - name: DEMO_SCHEMA
+            value: ${var.schema}
